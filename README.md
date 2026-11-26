@@ -21,6 +21,21 @@ uv run --no-sync so101-workbench
 
 实机示教画面从本机课程数据目录读取。[实机演示](datasets/eai/README.md)
 
+### 临时部署到公网
+
+完成上面的依赖安装后，在仓库根目录运行以下 PowerShell 命令。把示例地址 `203.0.113.10` 换成部署机器上可从公网访问的网卡 IPv4 地址。脚本会复用已运行的本机工作台，也可以独立启动。[部署脚本](deploy_workbench.py)
+
+```powershell
+.\.venv\Scripts\python.exe .\deploy_workbench.py 203.0.113.10
+```
+
+Windows 和 Linux 也可以运行 `uv run --no-sync python deploy_workbench.py 203.0.113.10`。默认端口为 `8765`，可用 `--port` 修改。
+
+- **工作台首页**形如 `http://203.0.113.10:8765/`，可以直接查看轨迹、运行记录和评测复盘。
+- **免密码管理链接**由终端在每次启动时生成。将包含 `#` 后内容的完整链接发给需要启动训练、发起评测或删除评测的人。
+
+在部署终端按 `Ctrl+C` 即可停止公网分享。
+
 ## 从哪读起
 
 多视角神经策略已接入举起、堆叠和双臂分拣。前视与腕部图像共同驱动关节动作，可以单独执行前向检查、示教预训练或仿真 SAC。[模型、训练命令和权重用法](docs/multiview-training.md)
