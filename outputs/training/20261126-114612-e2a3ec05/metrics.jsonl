@@ -1,0 +1,14 @@
+{"step": 0, "metrics": {"validation_success": 0.25, "validation_return": 2.0691451887693835, "selected_success": 0.25, "episodes": 16.0, "control_steps": 5491.0}}
+{"step": 1, "metrics": {"validation_success": 0.125, "validation_return": 1.5647826301897187, "selected_success": 0.25, "episodes": 62.0, "control_steps": 23214.0}}
+{"step": 2, "metrics": {"validation_success": 0.3125, "validation_return": 2.320042367728, "selected_success": 0.3125, "episodes": 108.0, "control_steps": 40244.0}}
+{"step": 3, "metrics": {"validation_success": 0.0625, "validation_return": 1.1919212330343059, "selected_success": 0.3125, "episodes": 154.0, "control_steps": 57960.0}}
+{"step": 4, "metrics": {"validation_success": 0.125, "validation_return": 1.6160819027164244, "selected_success": 0.3125, "episodes": 200.0, "control_steps": 75219.0}}
+{"step": 5, "metrics": {"validation_success": 0.25, "validation_return": 2.3581181445607027, "selected_success": 0.3125, "episodes": 246.0, "control_steps": 92025.0}}
+{"step": 6, "metrics": {"validation_success": 0.25, "validation_return": 2.020374267328502, "selected_success": 0.3125, "episodes": 292.0, "control_steps": 108377.0}}
+{"step": 7, "metrics": {"validation_success": 0.1875, "validation_return": 1.8269783641925692, "selected_success": 0.3125, "episodes": 338.0, "control_steps": 125410.0}}
+{"step": 8, "metrics": {"validation_success": 0.1875, "validation_return": 1.9484491317702268, "selected_success": 0.3125, "episodes": 384.0, "control_steps": 141992.0}}
+{"step": 9, "metrics": {"validation_success": 0.4375, "validation_return": 3.2662225798067643, "selected_success": 0.4375, "episodes": 430.0, "control_steps": 156753.0}}
+{"step": 10, "metrics": {"validation_success": 0.1875, "validation_return": 2.0065344981158484, "selected_success": 0.4375, "episodes": 476.0, "control_steps": 172198.0}}
+{"step": 11, "metrics": {"validation_success": 0.125, "validation_return": 1.8989023761858022, "selected_success": 0.4375, "episodes": 522.0, "control_steps": 188780.0}}
+{"step": 12, "metrics": {"validation_success": 0.5625, "validation_return": 3.7836071515836784, "selected_success": 0.5625, "episodes": 568.0, "control_steps": 203768.0}}
+{"step": 13, "metrics": {"selection_nominal": 0.125, "selection_fitted": 0.59375, "use_residual": 1.0, "episodes": 632.0, "control_steps": 224140.0}}

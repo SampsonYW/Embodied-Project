@@ -13,19 +13,21 @@ import sapien
 
 from embodied_project.sim.cameras import front_sensor_map, read_rgb
 from embodied_project.sim.settings import ArmPlacement, SO101Config, SimulationConfig
-from embodied_project.sim.constants import ARM_INDEX, ARM_NAMES, CAMERA_NAMES, JOINTS_PER_ARM, NUM_ARMS
+from embodied_project.conventions import ARM_INDEX, ARM_NAMES, CAMERA_NAMES, JOINTS_PER_ARM, NUM_ARMS
 from embodied_project.sim.robot import SO101Robot
 from embodied_project.sim.scene import TabletopScene
+from embodied_project.tasks import TASKS
 
 
 class BaseSO101Env(gym.Env, ABC):
-    """Common simulation lifecycle shared by Lift, Stack and Sort."""
+    """Common simulation lifecycle for registered tabletop tasks."""
 
     metadata = {"render_modes": ["rgb_array", "human"], "render_fps": 20}
 
     def __init__(
         self,
         *,
+        task_config=None,
         sim_config: SimulationConfig | None = None,
         robot_config: SO101Config | None = None,
         render_mode: str | None = None,
@@ -34,6 +36,8 @@ class BaseSO101Env(gym.Env, ABC):
         if render_mode not in (None, "rgb_array", "human"):
             raise ValueError(f"Unsupported render_mode: {render_mode}")
 
+        self.task_config = task_config or self.config_type()
+        self._success_streak = 0
         self.sim_config = sim_config or SimulationConfig()
         self.robot_config = robot_config or SO101Config()
         self.render_mode = render_mode
@@ -60,11 +64,13 @@ class BaseSO101Env(gym.Env, ABC):
 
         self._load_robots()
         self._load_task_assets()
+        self._image_names = () if self.sim_config.state_only else CAMERA_NAMES
         self._build_spaces()
 
-    @abstractmethod
     def _load_robots(self) -> None:
-        """Load the task's required arm configuration."""
+        # Retain right-then-left loading order for seeded two-arm simulations.
+        for arm in reversed(TASKS[self.task_id].arms):
+            self._add_robot(arm, getattr(self.task_config, f"{arm}_arm_placement"))
 
     def _add_robot(self, name: str, placement: ArmPlacement) -> None:
         robot = SO101Robot(
@@ -83,7 +89,7 @@ class BaseSO101Env(gym.Env, ABC):
         """Load task-specific dynamic and static actors."""
 
     @abstractmethod
-    def _reset_task(self) -> None:
+    def _reset_task(self, region=None) -> None:
         """Reset task-specific actors using ``self.np_random``."""
 
     @abstractmethod
@@ -101,19 +107,20 @@ class BaseSO101Env(gym.Env, ABC):
         raise NotImplementedError
 
     @property
-    @abstractmethod
     def arm_control_mask(self) -> np.ndarray:
-        raise NotImplementedError
+        return np.asarray([arm in self.robots for arm in ARM_NAMES], dtype=bool)
 
     @property
-    @abstractmethod
     def max_episode_steps(self) -> int | None:
-        raise NotImplementedError
+        return self.task_config.max_episode_steps
 
     def _build_spaces(self) -> None:
         height = self.sim_config.image_height
         width = self.sim_config.image_width
-        image_space = gym.spaces.Box(0, 255, shape=(height, width, 3), dtype=np.uint8)
+        camera_spaces = {}
+        if self._image_names:
+            image_space = gym.spaces.Box(0, 255, shape=(height, width, 3), dtype=np.uint8)
+            camera_spaces["images"] = gym.spaces.Dict({name: image_space for name in self._image_names})
         # The absent arm retains the same SO-101 action space as the installed arm.
         installed_robot = next(iter(self.robots.values()))
         joint_limits = np.stack([
@@ -127,9 +134,7 @@ class BaseSO101Env(gym.Env, ABC):
         self.observation_space = gym.spaces.Dict(
             {
                 "timestamp_s": gym.spaces.Box(0.0, np.inf, shape=(), dtype=np.float64),
-                "images": gym.spaces.Dict(
-                    {name: image_space for name in CAMERA_NAMES}
-                ),
+                **camera_spaces,
                 "camera_mask": gym.spaces.MultiBinary(len(CAMERA_NAMES)),
                 "joint_position": gym.spaces.Box(
                     low=joint_limits[:, :, 0],
@@ -179,14 +184,21 @@ class BaseSO101Env(gym.Env, ABC):
             present[arm_index] = 1
         return qpos, present
 
+    def capture_images(self, names):
+        """Sample selected RGB cameras without advancing the physics clock."""
+        if not names:
+            return {}
+        self.scene.update_render()
+        return {name: read_rgb(self.cameras[name], self._sensor_maps.get(name)) for name in names}
+
     def _get_observation(self) -> dict[str, Any]:
-        if self.sim_config.enable_rendering:
+        if self._image_names and self.sim_config.enable_rendering:
             self.scene.update_render()
         height = self.sim_config.image_height
         width = self.sim_config.image_width
         images = {}
         camera_mask = np.zeros(len(CAMERA_NAMES), dtype=np.int8)
-        for index, name in enumerate(CAMERA_NAMES):
+        for index, name in enumerate(self._image_names):
             if name in self.cameras:
                 images[name] = read_rgb(self.cameras[name], self._sensor_maps.get(name))
                 camera_mask[index] = 1
@@ -196,7 +208,7 @@ class BaseSO101Env(gym.Env, ABC):
         qpos, present = self._joint_position()
         return {
             "timestamp_s": np.asarray(self._sim_time_s, dtype=np.float64),
-            "images": images,
+            **({"images": images} if self._image_names else {}),
             "camera_mask": camera_mask,
             "joint_position": qpos,
             "arm_present_mask": present,
@@ -211,19 +223,27 @@ class BaseSO101Env(gym.Env, ABC):
         seed: int | None = None,
         options: dict[str, Any] | None = None,
     ) -> tuple[dict[str, Any], dict[str, Any]]:
-        del options
+        options = options or {}
+        if options.keys() - {"spawn_region"}:
+            raise ValueError(f"Unsupported reset options: {list(options)}")
         super().reset(seed=seed)
         self._elapsed_steps = 0
         self._sim_time_s = 0.0
         for robot in self.robots.values():
             robot.reset(self.robot_config.initial_qpos)
-        self._reset_task()
+        self._reset_task(options.get("spawn_region"))
         self._simulate(self.sim_config.settle_steps)
         self._sim_time_s = 0.0
 
         metrics = dict(self._evaluate_task())
         observation = self._get_observation()
-        return observation, {"task_metrics": metrics, "seed": seed}
+        headings = {}
+        for color in ("red", "green"):
+            cube = getattr(self, color + "_cube", None)
+            if cube is not None:
+                rotation = cube.get_pose().to_transformation_matrix()
+                headings[color] = float(np.rad2deg(np.arctan2(rotation[1, 0], rotation[0, 0])))
+        return observation, {"task_metrics": metrics, "seed": seed, "initial_cube_yaw_deg": headings}
 
     def step(
         self, action: np.ndarray

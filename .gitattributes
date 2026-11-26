@@ -1,0 +1,9 @@
+# Keep model fingerprints byte-identical on every platform.
+configs/policies/*.json -text
+outputs/training/**/residual.json -text
+outputs/training/**/candidate.json -text
+outputs/training/**/*.npz binary
+outputs/training/**/*.pt filter=lfs diff=lfs merge=lfs -text
+outputs/training/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
+outputs/pretrained/*.onnx filter=lfs diff=lfs merge=lfs -text
+outputs/evaluation/**/trajectories/*.npz binary

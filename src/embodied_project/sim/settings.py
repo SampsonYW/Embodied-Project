@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
-PACKAGE_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_SO101_URDF = PACKAGE_ROOT / "assets" / "robots" / "so101" / "so101.urdf"
+from embodied_project.workspace import PROJECT_ROOT
+from embodied_project.rig import SO101_URDF
+
 DEFAULT_SO101_COLLISION_URDF = (
-    PACKAGE_ROOT / "assets" / "robots" / "so101" / "so101_collision.urdf"
+    PROJECT_ROOT / "assets" / "robots" / "so101" / "so101_collision.urdf"
 )
 
 
@@ -25,6 +27,8 @@ class SimulationConfig:
     wrist_camera_fov_y_deg: float = 50.0
     settle_steps: int = 24
     enable_rendering: bool = False
+    wrist_camera_profile: Literal["eai", "course"] = "eai"
+    state_only: bool = False
 
     def __post_init__(self) -> None:
         if self.sim_hz <= 0 or self.control_hz <= 0:
@@ -35,6 +39,8 @@ class SimulationConfig:
             raise ValueError("image dimensions must be positive")
         if self.settle_steps < 0:
             raise ValueError("settle_steps must be non-negative")
+        if self.wrist_camera_profile not in ("eai", "course"):
+            raise ValueError("wrist_camera_profile must be 'eai' or 'course'")
 
     @property
     def sim_dt_s(self) -> float:
@@ -53,7 +59,7 @@ class SimulationConfig:
 class SO101Config:
     """Robot asset, placement and joint-controller settings."""
 
-    urdf_path: Path = DEFAULT_SO101_URDF
+    urdf_path: Path = SO101_URDF
     collision_urdf_path: Path = DEFAULT_SO101_COLLISION_URDF
     initial_qpos: tuple[float, ...] = (0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
     stiffness: tuple[float, ...] = (45.0, 45.0, 35.0, 25.0, 18.0, 12.0)

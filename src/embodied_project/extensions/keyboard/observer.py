@@ -1,4 +1,4 @@
-"""Read-only orbit view for the Lift keyboard extension."""
+"""Read-only orbit view for the tabletop keyboard extension."""
 
 import tkinter as tk
 

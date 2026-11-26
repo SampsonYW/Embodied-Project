@@ -1,1 +1,1 @@
-"""Keyboard controls and views for Lift."""
+"""Keyboard controls and views for the tabletop tasks."""

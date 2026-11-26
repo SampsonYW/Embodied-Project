@@ -7,7 +7,8 @@ import sapien
 
 from embodied_project.sim.cameras import add_front_camera
 from embodied_project.sim.settings import SimulationConfig
-from embodied_project.sim.layout import TABLE, TAPE
+from embodied_project.rig import TABLE
+from embodied_project.rig import TAPE
 
 
 class TabletopScene:

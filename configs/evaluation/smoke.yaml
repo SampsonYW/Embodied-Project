@@ -1,0 +1,23 @@
+# Native-render pipeline check with a hold controller; does not evaluate a learned policy.
+jobs:
+  - task: lift
+    recording: full
+    controller: hold
+    max_steps: 3
+    grid: [1, 1]
+    seeds: [0]
+    cases:
+      - name: baseline
+      - name: front_left
+        mounts: {front: {translation_mm: [0, 5, 0]}}
+      - name: wrist_dim
+        images: {right_wrist: {exposure_ev: -0.2}}
+  - task: sort
+    recording: full
+    controller: hold
+    max_steps: 3
+    seeds: [0]
+    cases:
+      - name: baseline
+      - name: left_wrist_tilt
+        mounts: {left_wrist: {rotation_deg: [0, 2, 0]}}

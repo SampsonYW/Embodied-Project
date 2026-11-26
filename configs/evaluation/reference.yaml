@@ -1,0 +1,18 @@
+# Moving reference for inspecting camera effects and free-view playback.
+# The fixed trajectory was fitted on seed 0; seed 1 tests the displaced cube.
+jobs:
+  - task: lift
+    recording: full
+    controller: scripted
+    seeds: [0, 1]
+    grid: [1, 1]
+    cases:
+      - name: baseline
+      - name: front_shift
+        mounts:
+          front:
+            translation_mm: [0, 5, 0]
+      - name: wrist_warm
+        images:
+          right_wrist:
+            rgb_gain: [1.07, 1.00, 0.95]

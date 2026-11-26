@@ -5,79 +5,50 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-import sapien
 
-from embodied_project.sim.settings import SO101Config, SimulationConfig
-from .config import LiftTaskConfig
 from embodied_project.sim.envs.base import BaseSO101Env
+from embodied_project.sim.scene.cubes import build_cube, reset_cube
+from .config import LiftTaskConfig
 
 
 class LiftEnv(BaseSO101Env):
     """Lift a 3 cm red cube at least 5 cm clear of the tabletop."""
 
-    def __init__(
-        self,
-        *,
-        task_config: LiftTaskConfig | None = None,
-        sim_config: SimulationConfig | None = None,
-        robot_config: SO101Config | None = None,
-        render_mode: str | None = None,
-    ) -> None:
-        self.task_config = task_config or LiftTaskConfig()
-        self._success_streak = 0
-        super().__init__(
-            sim_config=sim_config,
-            robot_config=robot_config,
-            render_mode=render_mode,
-        )
-
-    @property
-    def task_id(self) -> str:
-        return self.task_config.task_id
-
-    @property
-    def prompt(self) -> str:
-        return self.task_config.prompt
-
-    @property
-    def arm_control_mask(self) -> np.ndarray:
-        return np.array([False, True], dtype=bool)
-
-    @property
-    def max_episode_steps(self) -> int | None:
-        return self.task_config.max_episode_steps
-
-    def _load_robots(self) -> None:
-        self._add_robot("right", self.task_config.right_arm_placement)
+    config_type = LiftTaskConfig
+    task_id = "lift"
+    prompt = "Lift the red cube at least 5 centimeters above the table."
 
     def _load_task_assets(self) -> None:
-        half_size = self.task_config.cube_half_size_m
-        builder = self.scene.create_actor_builder()
-        cube_material = sapien.physx.PhysxMaterial(1.0, 0.85, 0.0)
-        builder.add_box_collision(half_size=[half_size] * 3, material=cube_material)
-        if self.sim_config.enable_rendering:
-            material = sapien.render.RenderMaterial()
-            material.base_color = np.array(
-                [0.9, 0.05, 0.04, 1.0], dtype=np.float32
-            )
-            material.roughness = 0.65
-            builder.add_box_visual(half_size=[half_size] * 3, material=material)
-        self.red_cube = builder.build(name="red_cube")
-        self._red_cube_body = self.red_cube.find_component_by_type(
-            sapien.physx.PhysxRigidDynamicComponent
+        self.red_cube, self._red_cube_body = build_cube(
+            self.scene, "red", self.task_config.cube_half_size_m, self.sim_config.enable_rendering
         )
-        if self._red_cube_body is None:
-            raise RuntimeError("Red cube is missing its dynamic rigid-body component")
-        # A small contact margin suits a 30 mm cube between two fingertips.
-        self._red_cube_body.collision_shapes[0].contact_offset = 0.001
 
-    def _reset_task(self) -> None:
-        cube_xy = self.task_config.sample_cube_xy(self.np_random)
-        cube_z = self.task_config.cube_half_size_m
-        self.red_cube.set_pose(sapien.Pose(p=[cube_xy[0], cube_xy[1], cube_z]))
-        self._red_cube_body.set_linear_velocity([0.0, 0.0, 0.0])
-        self._red_cube_body.set_angular_velocity([0.0, 0.0, 0.0])
+        links = {link.name: link for link in self.robots["right"].articulation.links}
+        # Pad landmarks in the respective URDF frames, also visible in the wrist camera.
+        self._pads = (
+            (links["gripper_link"], [-0.009489, 0.003824, -0.100844, 1]),
+            (links["moving_jaw_so101_v1_link"], [-0.012036, -0.075484, 0.014193, 1]),
+        )
+
+    def _reset_task(self, region=None) -> None:
+        config = self.task_config
+        cube_xy = config.sample_cube_xy(self.np_random, region)
+        reset_cube(self.red_cube, self._red_cube_body, cube_xy, config.cube_half_size_m,
+                   yaw_deg=config.cube_initial_yaw_deg)
         self._success_streak = 0
+        self._min_gripper_distance = np.inf
+        self._max_contacting_fingers = 0
+
+    def _finger_contacts(self):
+        touching = set()
+        for contact in self.scene.get_contacts():
+            bodies = contact.bodies
+            if self._red_cube_body not in bodies:
+                continue
+            for link, _ in self._pads:
+                if link in bodies and any(np.linalg.norm(p.impulse) > 1e-8 for p in contact.points):
+                    touching.add(link.name)
+        return len(touching)
 
     def _evaluate_task(self) -> dict[str, Any]:
         pose = self.red_cube.get_pose()
@@ -87,6 +58,10 @@ class LiftEnv(BaseSO101Env):
             pose.to_transformation_matrix()[2, :3]
         ).sum()
         cube_bottom_height = float(cube_position[2] - vertical_extent)
+        pads = np.array([(link.entity_pose.to_transformation_matrix() @ point)[:3] for link, point in self._pads])
+        distance = float(np.linalg.norm(pads.mean(axis=0) - cube_position))
+        self._min_gripper_distance = min(self._min_gripper_distance, distance)
+        self._max_contacting_fingers = max(self._max_contacting_fingers, self._finger_contacts())
         lifted_now = cube_bottom_height >= self.task_config.lift_clearance_m
         if lifted_now:
             self._success_streak += 1
@@ -94,6 +69,8 @@ class LiftEnv(BaseSO101Env):
             self._success_streak = 0
         success = self._success_streak >= self.task_config.success_hold_steps
         return {
+            "min_pad_midpoint_to_cube_center_m": self._min_gripper_distance,
+            "max_simultaneous_contacting_fingers": self._max_contacting_fingers,
             "success": success,
             "lifted_now": lifted_now,
             "success_streak": self._success_streak,

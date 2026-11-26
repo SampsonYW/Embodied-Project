@@ -1,0 +1,1034 @@
+[
+  {
+    "source": "sim",
+    "seed": 15000,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9923034634414514
+  },
+  {
+    "source": "sim",
+    "seed": 15000,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9939613526570048
+  },
+  {
+    "source": "sim",
+    "seed": 15000,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6691871455576559
+  },
+  {
+    "source": "sim",
+    "seed": 15000,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6798652064026959
+  },
+  {
+    "source": "sim",
+    "seed": 15001,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9775533108866442
+  },
+  {
+    "source": "sim",
+    "seed": 15001,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9940857565303105
+  },
+  {
+    "source": "sim",
+    "seed": 15001,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6998348472336912
+  },
+  {
+    "source": "sim",
+    "seed": 15001,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7231597845601436
+  },
+  {
+    "source": "sim",
+    "seed": 15002,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9908960229995208
+  },
+  {
+    "source": "sim",
+    "seed": 15002,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9785360484314805
+  },
+  {
+    "source": "sim",
+    "seed": 15002,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.712607944732297
+  },
+  {
+    "source": "sim",
+    "seed": 15002,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7471264367816092
+  },
+  {
+    "source": "sim",
+    "seed": 15003,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9927571221632062
+  },
+  {
+    "source": "sim",
+    "seed": 15003,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9923484402589758
+  },
+  {
+    "source": "sim",
+    "seed": 15003,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.7255116959064327
+  },
+  {
+    "source": "sim",
+    "seed": 15003,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7277161862527716
+  },
+  {
+    "source": "sim",
+    "seed": 15004,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9829192546583851
+  },
+  {
+    "source": "sim",
+    "seed": 15004,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9783484390735147
+  },
+  {
+    "source": "sim",
+    "seed": 15004,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6379547014413178
+  },
+  {
+    "source": "sim",
+    "seed": 15004,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6824858757062147
+  },
+  {
+    "source": "sim",
+    "seed": 15005,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.991600790513834
+  },
+  {
+    "source": "sim",
+    "seed": 15005,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9901912702305051
+  },
+  {
+    "source": "sim",
+    "seed": 15005,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6518470088264139
+  },
+  {
+    "source": "sim",
+    "seed": 15005,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6607773851590106
+  },
+  {
+    "source": "sim",
+    "seed": 15006,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9896231567449482
+  },
+  {
+    "source": "sim",
+    "seed": 15006,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9924852388620504
+  },
+  {
+    "source": "sim",
+    "seed": 15006,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.7341824157764996
+  },
+  {
+    "source": "sim",
+    "seed": 15006,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7107184018440261
+  },
+  {
+    "source": "sim",
+    "seed": 15007,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9897318881916715
+  },
+  {
+    "source": "sim",
+    "seed": 15007,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9950811608460404
+  },
+  {
+    "source": "sim",
+    "seed": 15007,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6344954128440367
+  },
+  {
+    "source": "sim",
+    "seed": 15007,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6666666666666666
+  },
+  {
+    "source": "sim",
+    "seed": 15008,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9888517279821628
+  },
+  {
+    "source": "sim",
+    "seed": 15008,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9955773955773956
+  },
+  {
+    "source": "sim",
+    "seed": 15008,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6208580397628183
+  },
+  {
+    "source": "sim",
+    "seed": 15008,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6929107021131561
+  },
+  {
+    "source": "sim",
+    "seed": 15009,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9772447724477245
+  },
+  {
+    "source": "sim",
+    "seed": 15009,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9926010244735345
+  },
+  {
+    "source": "sim",
+    "seed": 15009,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6419001218026796
+  },
+  {
+    "source": "sim",
+    "seed": 15009,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6860510805500982
+  },
+  {
+    "source": "sim",
+    "seed": 15010,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.988135593220339
+  },
+  {
+    "source": "sim",
+    "seed": 15010,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9707347447073474
+  },
+  {
+    "source": "sim",
+    "seed": 15010,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.5805702917771883
+  },
+  {
+    "source": "sim",
+    "seed": 15010,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6560665362035225
+  },
+  {
+    "source": "sim",
+    "seed": 15011,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9844020797227037
+  },
+  {
+    "source": "sim",
+    "seed": 15011,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9808806488991889
+  },
+  {
+    "source": "sim",
+    "seed": 15011,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6329402814758464
+  },
+  {
+    "source": "sim",
+    "seed": 15011,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6561264822134387
+  },
+  {
+    "source": "sim",
+    "seed": 15012,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9930887825624668
+  },
+  {
+    "source": "sim",
+    "seed": 15012,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9953079178885631
+  },
+  {
+    "source": "sim",
+    "seed": 15012,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.651356993736952
+  },
+  {
+    "source": "sim",
+    "seed": 15012,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.742152466367713
+  },
+  {
+    "source": "sim",
+    "seed": 15013,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9927130044843049
+  },
+  {
+    "source": "sim",
+    "seed": 15013,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9970631424375918
+  },
+  {
+    "source": "sim",
+    "seed": 15013,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6173611111111111
+  },
+  {
+    "source": "sim",
+    "seed": 15013,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7622797150356205
+  },
+  {
+    "source": "sim",
+    "seed": 15014,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9898795180722891
+  },
+  {
+    "source": "sim",
+    "seed": 15014,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9946120689655172
+  },
+  {
+    "source": "sim",
+    "seed": 15014,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.7431793379410695
+  },
+  {
+    "source": "sim",
+    "seed": 15014,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.5601246105919003
+  },
+  {
+    "source": "sim",
+    "seed": 15015,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9924550203134068
+  },
+  {
+    "source": "sim",
+    "seed": 15015,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9921259842519685
+  },
+  {
+    "source": "sim",
+    "seed": 15015,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.5793033479878255
+  },
+  {
+    "source": "sim",
+    "seed": 15015,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6572424477149497
+  },
+  {
+    "source": "sim",
+    "seed": 15016,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9801871216290589
+  },
+  {
+    "source": "sim",
+    "seed": 15016,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.991715976331361
+  },
+  {
+    "source": "sim",
+    "seed": 15016,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6559755631920581
+  },
+  {
+    "source": "sim",
+    "seed": 15016,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6678891605541972
+  },
+  {
+    "source": "sim",
+    "seed": 15017,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9837352776219854
+  },
+  {
+    "source": "sim",
+    "seed": 15017,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9917564996829423
+  },
+  {
+    "source": "sim",
+    "seed": 15017,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.654460459680561
+  },
+  {
+    "source": "sim",
+    "seed": 15017,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7139502113668389
+  },
+  {
+    "source": "sim",
+    "seed": 15018,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9922295277943813
+  },
+  {
+    "source": "sim",
+    "seed": 15018,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9911295091661738
+  },
+  {
+    "source": "sim",
+    "seed": 15018,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6463848281311735
+  },
+  {
+    "source": "sim",
+    "seed": 15018,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7040773434216057
+  },
+  {
+    "source": "sim",
+    "seed": 15019,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9961501443695862
+  },
+  {
+    "source": "sim",
+    "seed": 15019,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9779600205023065
+  },
+  {
+    "source": "sim",
+    "seed": 15019,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.7083333333333334
+  },
+  {
+    "source": "sim",
+    "seed": 15019,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.5894770006301198
+  },
+  {
+    "source": "sim",
+    "seed": 15020,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.990489776509748
+  },
+  {
+    "source": "sim",
+    "seed": 15020,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9799247176913425
+  },
+  {
+    "source": "sim",
+    "seed": 15020,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6865327625946658
+  },
+  {
+    "source": "sim",
+    "seed": 15020,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6951581027667985
+  },
+  {
+    "source": "sim",
+    "seed": 15021,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9920382165605095
+  },
+  {
+    "source": "sim",
+    "seed": 15021,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9882498453927026
+  },
+  {
+    "source": "sim",
+    "seed": 15021,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6218459495351926
+  },
+  {
+    "source": "sim",
+    "seed": 15021,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.6068773234200744
+  },
+  {
+    "source": "sim",
+    "seed": 15022,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9914914914914915
+  },
+  {
+    "source": "sim",
+    "seed": 15022,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9962317475270843
+  },
+  {
+    "source": "sim",
+    "seed": 15022,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6822125813449024
+  },
+  {
+    "source": "sim",
+    "seed": 15022,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7504469074007866
+  },
+  {
+    "source": "sim",
+    "seed": 15023,
+    "method": "hsv",
+    "color": "red",
+    "iou": 0.9769041769041769
+  },
+  {
+    "source": "sim",
+    "seed": 15023,
+    "method": "hsv",
+    "color": "green",
+    "iou": 0.9927872230808862
+  },
+  {
+    "source": "sim",
+    "seed": 15023,
+    "method": "mobilenet",
+    "color": "red",
+    "iou": 0.6620139581256231
+  },
+  {
+    "source": "sim",
+    "seed": 15023,
+    "method": "mobilenet",
+    "color": "green",
+    "iou": 0.7201834862385321
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 3,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 0.5284396025922102,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 3,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 1.7708664384270438,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 14,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 1.5537118545355797,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 14,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 6.036357015125964,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 27,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 0.6273106891994379,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 27,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 3.369856259710349,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 38,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 0.8666394423806854,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "lift",
+    "episode": 38,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 2.666427858416996,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 3,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 0.36711131445710027,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 3,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 5.491477942083464,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 3,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 5.760149035931427,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 3,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 3.2827137306144594,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 14,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 1.0940084170460316,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 14,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 1.9947329708589279,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 14,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 4.402500202606537,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 14,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 3.951664643225614,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 27,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 1.3722687211312947,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 27,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 2.7121249954260502,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 27,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 3.2854850798818993,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 27,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 4.279462059497517,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 38,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 1.3409428669154964,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 38,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 1.4131799690366518,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 38,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 4.730115085815372,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "stack",
+    "episode": 38,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 3.4373633131113173,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 3,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 1.2870819903091402,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 3,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 2.149420364809542,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 3,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 6.053810632719544,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 3,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 5.0077097730736,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 14,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 0.4233550960439622,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 14,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 2.1526382743292514,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 14,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 7.2127893711318505,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 14,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 2.8616382178478177,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 27,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 2.2994521732464412,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 27,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 1.4097741549005005,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 27,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 4.672973232973097,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 27,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 2.787387151014212,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 38,
+    "method": "hsv",
+    "color": "red",
+    "error_px": 1.2245393759267276,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 38,
+    "method": "hsv",
+    "color": "green",
+    "error_px": 2.0615593620120265,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 38,
+    "method": "mobilenet",
+    "color": "red",
+    "error_px": 5.090552500433385,
+    "within_10px": true
+  },
+  {
+    "source": "eai",
+    "task": "sort",
+    "episode": 38,
+    "method": "mobilenet",
+    "color": "green",
+    "error_px": 10.207038157854011,
+    "within_10px": false
+  }
+]

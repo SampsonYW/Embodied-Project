@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import gymnasium as gym
 import numpy as np
 
 from embodied_project.sim.cameras import (
-    front_camera_intrinsics, front_camera_pose, front_sensor_map, look_at_pose,
+    front_camera_intrinsics, front_camera_pose, front_sensor_map, look_at_pose, wrist_camera_pose,
 )
+from embodied_project.sim.settings import SimulationConfig
 
 
 def test_look_at_pose_points_local_x_at_target() -> None:
@@ -55,4 +57,37 @@ def test_front_sensor_edges_stay_in_frame_without_folding():
         assert np.all(source >= 0) and np.all(source <= [width - 1, height - 1])
         assert np.all(np.diff(source[..., 0], axis=1) > 0)
         assert np.all(np.diff(source[..., 1], axis=0) > 0)
+
+
+def test_wrist_pose_projects_fixed_and_moving_fingers_like_eai():
+    # Points on the two visual finger pads, expressed in their own URDF frames.
+    landmarks = {
+        "gripper_link": [-0.009489, 0.003824, -0.100844, 1],
+        "moving_jaw_so101_v1_link": [-0.012036, -0.075484, 0.014193, 1],
+    }
+    config = SimulationConfig()
+    f = 240 / np.tan(np.deg2rad(config.wrist_camera_fov_y_deg / 2))
+    with gym.make("SO101Sort-v0") as env:
+        env.reset(seed=0)
+        for arm, robot in env.unwrapped.robots.items():
+            links = {link.name: link for link in robot.articulation.get_links()}
+            mount = links["camera_link"]
+            relative = links["gripper_link"].entity_pose.inv() * mount.entity_pose
+            local = wrist_camera_pose(config, arm, relative)
+            course = wrist_camera_pose(SimulationConfig(wrist_camera_profile="course"), arm, relative)
+            np.testing.assert_allclose(course.to_transformation_matrix(), np.eye(4), atol=1e-6)
+            moving_x = []
+            for opening in (-0.10, 0.0):
+                robot.reset([0.2, -0.1, 0.4, 1.2, 0.1, opening])
+                view = (mount.entity_pose * local).inv()
+                uv = {}
+                for name, point in landmarks.items():
+                    forward, left, up, _ = (view * links[name].entity_pose).to_transformation_matrix() @ point
+                    assert forward > 0
+                    uv[name] = np.array([320, 240]) - f * np.array([left, up]) / forward
+                # Left-wrist footage shows the fixed fingertip higher in the frame.
+                expected = (193, 378) if arm == "left" else (185, 419)
+                np.testing.assert_allclose(uv["gripper_link"], expected, atol=4)
+                moving_x.append(uv["moving_jaw_so101_v1_link"][0])
+            assert moving_x[1] - moving_x[0] > 75
 

@@ -2,8 +2,8 @@
 
 | 要查的内容 | 原始资料 |
 | --- | --- |
-| Lift 基准、仿真要求、评测与评分 | [Project Announcement](project_announcement.pdf) §4.2、§4.4 |
-| 桌面尺寸、指定起始格、相机标定与实机控制 | [Track 1 Real-World Details](track1_details/track1_realworld_details.pdf) 图 2、图 4、§3 |
+| Lift、Stack、Sort 基准、仿真要求、评测与评分 | [Project Announcement](project_announcement.pdf) §4.2、§4.4 |
+| 桌面尺寸、指定起始格、相机标定与实机控制 | [Track 1 Real-World Details](track1_details/track1_realworld_details.pdf) 图 2、图 4–6、§3 |
 | 官方 SAPIEN 前视示例、腕部装配示例 | [front_camera.py](track1_details/track1_reference_scripts/scripts/front_camera.py)、[robot.py](track1_details/track1_reference_scripts/scripts/robot.py) |
 | 原始实拍、示例渲染 | [前视实拍](track1_details/track1_reference_scripts/examples/front_camera.png)、[仿真示例画面](track1_details/track1_reference_scripts/examples/camera_view.png) |
 | 棋盘格照片、关节标定示例与其余脚本 | [官方参考包索引](track1_details/track1_reference_scripts/README.md) |

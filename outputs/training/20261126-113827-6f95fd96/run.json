@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "kind": "training",
+  "config": {
+    "trainer": "tabletop_ars",
+    "task": "lift",
+    "seed": 78,
+    "parameters": {
+      "iterations": 8,
+      "directions": 4,
+      "layouts": 3,
+      "noise": 0.52,
+      "step_size": 0.22
+    }
+  },
+  "title": "Lift · 策略训练与验证集选模",
+  "created_at": "2026-11-26T03:38:27.045801+00:00",
+  "workers": 1,
+  "selection": {},
+  "parent": null,
+  "planned": null
+}

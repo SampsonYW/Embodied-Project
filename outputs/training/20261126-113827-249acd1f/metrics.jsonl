@@ -1,0 +1,13 @@
+{"step": 0, "metrics": {"validation_success": 0.125, "validation_return": 1.238533579144242, "selected_success": 0.125, "episodes": 8.0, "control_steps": 2974.0}}
+{"step": 1, "metrics": {"validation_success": 0.0, "validation_return": 0.6765630533647121, "selected_success": 0.125, "episodes": 46.0, "control_steps": 17945.0}}
+{"step": 2, "metrics": {"validation_success": 0.25, "validation_return": 2.235205451910939, "selected_success": 0.25, "episodes": 84.0, "control_steps": 32690.0}}
+{"step": 3, "metrics": {"validation_success": 0.25, "validation_return": 2.25914534022377, "selected_success": 0.25, "episodes": 122.0, "control_steps": 46984.0}}
+{"step": 4, "metrics": {"validation_success": 0.375, "validation_return": 2.6309407741659165, "selected_success": 0.375, "episodes": 160.0, "control_steps": 61045.0}}
+{"step": 5, "metrics": {"validation_success": 0.25, "validation_return": 2.4955867306470454, "selected_success": 0.375, "episodes": 198.0, "control_steps": 75117.0}}
+{"step": 6, "metrics": {"validation_success": 0.125, "validation_return": 1.999288658114871, "selected_success": 0.375, "episodes": 236.0, "control_steps": 89865.0}}
+{"step": 7, "metrics": {"validation_success": 0.0, "validation_return": 1.5720222192461821, "selected_success": 0.375, "episodes": 274.0, "control_steps": 104575.0}}
+{"step": 8, "metrics": {"validation_success": 0.375, "validation_return": 2.9501406822315257, "selected_success": 0.375, "episodes": 312.0, "control_steps": 118867.0}}
+{"step": 9, "metrics": {"validation_success": 0.25, "validation_return": 2.4911495013716647, "selected_success": 0.375, "episodes": 350.0, "control_steps": 132248.0}}
+{"step": 10, "metrics": {"validation_success": 0.375, "validation_return": 3.0531692798117964, "selected_success": 0.375, "episodes": 388.0, "control_steps": 145398.0}}
+{"step": 11, "metrics": {"validation_success": 0.5, "validation_return": 3.6669105303035283, "selected_success": 0.5, "episodes": 426.0, "control_steps": 158552.0}}
+{"step": 12, "metrics": {"validation_success": 0.375, "validation_return": 3.10381018116919, "selected_success": 0.5, "episodes": 464.0, "control_steps": 171476.0}}

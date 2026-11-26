@@ -1,0 +1,10 @@
+{"step": 0, "metrics": {"validation_success": 0.75, "validation_return": 3.939285840373487, "selected_success": 0.75, "episodes": 16.0, "control_steps": 1817.0}}
+{"step": 1, "metrics": {"validation_success": 0.875, "validation_return": 4.556250000000001, "selected_success": 0.875, "episodes": 56.0, "control_steps": 6587.0}}
+{"step": 2, "metrics": {"validation_success": 0.9375, "validation_return": 4.887517792917789, "selected_success": 0.9375, "episodes": 96.0, "control_steps": 11816.0}}
+{"step": 3, "metrics": {"validation_success": 0.9375, "validation_return": 4.887500000000001, "selected_success": 0.9375, "episodes": 136.0, "control_steps": 15663.0}}
+{"step": 4, "metrics": {"validation_success": 0.9375, "validation_return": 4.887500000000001, "selected_success": 0.9375, "episodes": 176.0, "control_steps": 20650.0}}
+{"step": 5, "metrics": {"validation_success": 0.8125, "validation_return": 4.280642509972678, "selected_success": 0.9375, "episodes": 216.0, "control_steps": 24719.0}}
+{"step": 6, "metrics": {"validation_success": 1.0, "validation_return": 5.200000000000001, "selected_success": 1.0, "episodes": 256.0, "control_steps": 29133.0}}
+{"step": 7, "metrics": {"validation_success": 0.9375, "validation_return": 4.887500906215672, "selected_success": 1.0, "episodes": 296.0, "control_steps": 33203.0}}
+{"step": 8, "metrics": {"validation_success": 0.9375, "validation_return": 4.887500906215672, "selected_success": 1.0, "episodes": 336.0, "control_steps": 37150.0}}
+{"step": 9, "metrics": {"selection_nominal": 0.46875, "selection_fitted": 0.9375, "use_residual": 1.0, "episodes": 400.0, "control_steps": 44750.0}}

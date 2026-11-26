@@ -1,0 +1,83 @@
+{
+  "planned": 4,
+  "completed": 4,
+  "errors": 0,
+  "interrupted": 0,
+  "pending": 0,
+  "by_case": [
+    {
+      "task": "lift",
+      "case": "combined_random",
+      "successes": 1,
+      "completed": 1,
+      "errors": 0,
+      "interrupted": 0,
+      "success_rate": 1.0,
+      "paired": 0,
+      "baseline_success_to_failure": 0
+    },
+    {
+      "task": "stack",
+      "case": "combined_random",
+      "successes": 1,
+      "completed": 2,
+      "errors": 0,
+      "interrupted": 0,
+      "success_rate": 0.5,
+      "paired": 0,
+      "baseline_success_to_failure": 0
+    },
+    {
+      "task": "sort",
+      "case": "combined_random",
+      "successes": 1,
+      "completed": 1,
+      "errors": 0,
+      "interrupted": 0,
+      "success_rate": 1.0,
+      "paired": 0,
+      "baseline_success_to_failure": 0
+    }
+  ],
+  "by_region": [
+    {
+      "task": "lift",
+      "case": "combined_random",
+      "cell": [
+        0,
+        0
+      ],
+      "completed": 1,
+      "successes": 1,
+      "errors": 0,
+      "interrupted": 0,
+      "max_cube_bottom_height_m": 0.0673058819770813
+    },
+    {
+      "task": "stack",
+      "case": "combined_random",
+      "cell": [
+        0,
+        0
+      ],
+      "completed": 2,
+      "successes": 1,
+      "errors": 0,
+      "interrupted": 0,
+      "max_cube_bottom_height_m": null
+    },
+    {
+      "task": "sort",
+      "case": "combined_random",
+      "cell": [
+        0,
+        0
+      ],
+      "completed": 1,
+      "successes": 1,
+      "errors": 0,
+      "interrupted": 0,
+      "max_cube_bottom_height_m": null
+    }
+  ]
+}

@@ -1,20 +1,16 @@
-"""Gymnasium task registration."""
-
-from __future__ import annotations
-
+"""Tabletop scenes available through Gymnasium."""
 import gymnasium as gym
 
-
-def register_envs() -> None:
-    if "SO101Lift-v0" not in gym.registry:
-        gym.register(
-            id="SO101Lift-v0",
-            entry_point="embodied_project.sim.envs.lift:LiftEnv",
-            max_episode_steps=None,
-        )
+from embodied_project.tasks import TASKS
+from .lift import LiftEnv
+from .sort import SortEnv
+from .stack import StackEnv
+from .tower import TowerEnv
 
 
-register_envs()
+SCENES = {scene.task_id: scene for scene in (LiftEnv, StackEnv, SortEnv, TowerEnv)}
 
-__all__ = ["register_envs"]
 
+def register_envs():
+    for name, scene in SCENES.items():
+        gym.register(id=TASKS[name].gym_id, entry_point=scene)

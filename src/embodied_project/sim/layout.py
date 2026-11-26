@@ -1,19 +1,22 @@
-"""Tabletop rectangles (xmin, xmax, ymin, ymax), in world meters.
+"""Sample task layouts within normalized course workspace cells."""
 
-Track 1 real-world details, figures 2 and 4. +X points away from the bases,
-+Y to the robot's left. The base centers are estimated 24 mm from the near edge.
-"""
+import numpy as np
 
-TABLE = (-0.024, 0.576, -0.900, 0.300)
-LIFT_CELL = (0.144, 0.308, -0.262, -0.096)
 
-# Black tape is 18 mm wide. It marks three adjacent work cells.
-TAPE = (
-    (0.126, 0.144, -0.280, 0.280),
-    (0.308, 0.326, -0.280, 0.280),
-    (0.144, 0.308, -0.280, -0.262),
-    (0.144, 0.308, 0.262, 0.280),
-    (TABLE[0], 0.326, -0.096, -0.078),
-    (TABLE[0], 0.326, 0.078, 0.096),
-    (TABLE[0], TABLE[1], -0.318, -0.300),
-)
+def sample_region(rng, low, high, region, *, legal_bounds=None):
+    """Sample XY within a normalized rectangle of a task's legal spawn area."""
+    bounds = np.asarray(region, dtype=float)
+    if bounds.shape != (2, 2) or not np.all((0 <= bounds) & (bounds <= 1)):
+        raise ValueError("spawn_region must contain two normalized XY corners")
+    if np.any(bounds[0] > bounds[1]):
+        raise ValueError("spawn_region corners are reversed")
+    a, b = np.asarray(low) + bounds * (np.asarray(high) - low)
+    xy = rng.uniform(a, b)
+    if legal_bounds is not None:
+        safe_low = np.maximum(a, legal_bounds[0])
+        safe_high = np.minimum(b, legal_bounds[1])
+        if np.any(safe_low > safe_high):
+            raise ValueError("Spawn region cannot contain the rotated cube footprint")
+        if np.any(xy < safe_low) or np.any(xy > safe_high):
+            xy = rng.uniform(safe_low, safe_high)
+    return xy

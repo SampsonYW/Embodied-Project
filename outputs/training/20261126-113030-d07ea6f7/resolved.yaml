@@ -1,0 +1,9 @@
+trainer: tabletop_ars
+task: stack
+seed: 93
+parameters:
+  iterations: 8
+  directions: 4
+  layouts: 3
+  noise: 0.52
+  step_size: 0.22

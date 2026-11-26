@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "kind": "training",
+  "config": {
+    "trainer": "tabletop_ars",
+    "task": "stack",
+    "seed": 93,
+    "parameters": {
+      "iterations": 12,
+      "directions": 5,
+      "layouts": 3,
+      "noise": 0.52,
+      "step_size": 0.22
+    }
+  },
+  "title": "Stack · 台面配准与残差选模",
+  "created_at": "2026-11-26T03:46:12.238420+00:00",
+  "workers": 1,
+  "selection": {},
+  "parent": null,
+  "planned": null
+}

@@ -1,0 +1,17 @@
+# Reference controls for the three course tasks on independently reset seeds.
+jobs:
+  - task: lift
+    controller: scripted
+    seeds: [0, 1, 2]
+    recording: trajectory
+    cases: [{name: baseline}]
+  - task: stack
+    controller: scripted
+    seeds: [0, 1, 2]
+    recording: trajectory
+    cases: [{name: baseline}]
+  - task: sort
+    controller: scripted
+    seeds: [0, 1, 2]
+    recording: trajectory
+    cases: [{name: baseline}]

@@ -1,0 +1,8 @@
+policies:
+  tabletop_geometry: embodied_project.strategies.tabletop.plugin:geometry
+  tabletop_residual: embodied_project.strategies.tabletop.plugin:residual
+trainers:
+  tabletop_ars: embodied_project.strategies.tabletop.trainer_plugin:trainer
+  tabletop_vision: embodied_project.strategies.tabletop.trainer_plugin:vision_trainer
+pose_estimators:
+  outline: embodied_project.perception.outline:spec

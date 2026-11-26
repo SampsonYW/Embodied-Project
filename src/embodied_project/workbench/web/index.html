@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#142b30">
+  <title>SO-101 实验工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳至工作区</a>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#trajectories" aria-label="SO-101 实验工作台首页">
+        <span class="brand-mark" aria-hidden="true"><span class="arm-link"></span><span class="arm-jaw"></span></span>
+        <span class="brand-name">SO-101</span><span class="brand-caption">实验工作台</span>
+      </a>
+      <nav class="main-nav" aria-label="工作区">
+        <a href="#trajectories" data-page="trajectories" aria-current="page"><span class="nav-icon icon-traces" aria-hidden="true"></span>轨迹库</a>
+        <a href="#experiments" data-page="experiments"><span class="nav-icon icon-sliders" aria-hidden="true"></span>实验台</a>
+        <a href="#results" data-page="results"><span class="nav-icon icon-results" aria-hidden="true"></span>评测复盘</a>
+      </nav>
+      <div class="service-info"><span class="service-label">本地服务</span><span id="connection-status" role="status">连接中</span></div>
+    </div>
+  </header>
+
+  <main id="workspace" class="workspace" tabindex="-1">
+    <div id="notice" class="notice" role="status" hidden></div>
+    <noscript><p class="notice">请启用 JavaScript 以加载本机的实验数据。</p></noscript>
+
+    <section id="page-trajectories" class="page" aria-labelledby="title-trajectories">
+      <header class="page-heading"><h1 id="title-trajectories">轨迹库</h1><a id="back-to-report" class="button quiet" hidden>返回评测报告</a></header>
+      <div class="master-detail">
+        <aside id="trajectory-directory" class="panel directory" aria-labelledby="trajectory-library-title">
+          <header class="panel-head"><h2 id="trajectory-library-title">轨迹目录</h2>
+            <div class="toolbar"><output id="trajectory-count" class="count"></output><button class="button quiet directory-toggle" type="button" aria-controls="trajectory-directory-body" aria-expanded="false">展开目录</button></div>
+          </header>
+          <div id="trajectory-directory-body" class="directory-body">
+            <div class="library-filters">
+              <label class="search-field"><span class="search-icon" aria-hidden="true"></span>
+                <input id="trajectory-search" type="search" placeholder="搜索回合、实验或标签" aria-label="搜索轨迹">
+              </label>
+              <div class="field-grid">
+                <label class="field" for="trajectory-source">来源<select id="trajectory-source"><option value="">全部来源</option></select></label>
+                <label class="field" for="trajectory-task">任务<select id="trajectory-task"><option value="">全部任务</option></select></label>
+              </div>
+              <label class="checkbox-field"><input id="trajectory-favorite" type="checkbox">只看收藏</label>
+            </div>
+            <div id="trajectory-list" class="record-list" aria-label="可选轨迹"><p class="empty-state compact">正在读取轨迹…</p></div>
+          </div>
+        </aside>
+        <div class="player-column stack">
+          <section class="panel player-panel" aria-labelledby="player-title">
+            <header class="panel-head player-heading">
+              <div class="player-identity"><h2 id="player-title">选择回合</h2><div id="player-meta" class="player-meta"></div></div>
+            </header>
+            <div id="camera-grid" class="camera-grid" aria-label="同步相机视图"><p class="empty-state media-empty">选择轨迹以查看画面</p></div>
+            <div class="player-controls" role="group" aria-label="播放控制">
+              <div class="transport-buttons">
+                <button id="player-prev" class="transport-step step-prev" type="button" aria-label="上一帧" title="上一帧"></button>
+                <button id="player-play" class="transport-play" type="button" aria-pressed="false">播放</button>
+                <button id="player-next" class="transport-step step-next" type="button" aria-label="下一帧" title="下一帧"></button>
+              </div>
+              <input id="player-seek" class="timeline" type="range" min="0" max="0" value="0" step="1" aria-label="按帧定位">
+              <output id="player-time" class="player-time">—</output>
+              <label class="speed-field"><span class="sr-only">播放速度</span>
+                <select id="player-speed" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+              </label>
+            </div>
+          </section>
+          <section id="playback-conditions" class="panel playback-conditions" aria-label="本回合场景扰动" hidden></section>
+          <section id="inspector" class="panel inspector" aria-label="轨迹分析" hidden>
+            <div id="inspection-tabs" class="panel-tabs" role="tablist" aria-label="轨迹分析工具"></div>
+            <div id="joint-panel" class="inspector-pane" hidden>
+              <div class="inspector-tools"><label class="channel-field">关节通道<select id="joint-select" aria-label="关节通道"></select></label></div>
+              <div class="chart-body"><canvas id="joint-chart" class="joint-chart" aria-label="关节随时间的观测和动作曲线"></canvas></div>
+            </div>
+            <div id="path-panel" class="inspector-pane chart-body" hidden>
+              <canvas id="path-chart" class="path-chart" aria-label="夹爪和方块在桌面平面的轨迹"></canvas>
+            </div>
+            <div id="orbit-panel" class="inspector-pane" hidden><div id="orbit-view" class="orbit-view"></div></div>
+            <div id="annotation-panel" class="inspector-pane" hidden>
+              <form id="annotation-form" class="panel-body stack">
+                <label class="field" for="annotation-tags">标签<input id="annotation-tags" type="text" placeholder="多个标签用逗号分隔"></label>
+                <label class="field" for="annotation-note">备注<textarea id="annotation-note" rows="2"></textarea></label>
+                <div class="between"><label class="checkbox-field"><input id="annotation-favorite" type="checkbox">收藏此回合</label><button class="button primary" type="submit">保存标注</button></div>
+              </form>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-experiments" class="page" aria-labelledby="title-experiments" hidden>
+      <header class="page-heading"><h1 id="title-experiments">实验台</h1>
+        <nav class="view-switch" aria-label="实验台视图"><a href="#experiments" id="nav-compose">新建实验</a><a href="#runs" id="nav-monitor">运行监控</a></nav>
+      </header>
+      <form id="job-form" class="compose-layout">
+        <section class="panel job-config" aria-labelledby="new-job-title">
+          <header class="panel-head"><h2 id="new-job-title">实验配置</h2></header>
+          <div class="panel-body stack">
+            <fieldset id="job-kind" class="choice-group"><legend>实验类型</legend>
+              <div class="kind-options">
+                <label><input type="radio" name="kind" value="evaluation" checked>策略评测</label>
+                <label><input type="radio" name="kind" value="capture">轨迹采集</label>
+                <label><input type="radio" name="kind" value="training">模型训练</label>
+              </div>
+            </fieldset>
+            <div id="job-fields" class="stack"></div>
+          </div>
+        </section>
+        <section class="panel submission-panel" aria-labelledby="submission-title">
+          <header class="panel-head"><h2 id="submission-title">提交预览</h2></header>
+          <div class="panel-body stack">
+            <dl id="job-preview" class="facts"></dl>
+            <label class="field" for="job-title">运行名称<input id="job-title" type="text" placeholder="可选" maxlength="140"></label>
+            <div id="job-validation" class="form-feedback" role="status"></div>
+            <div class="submit-actions"><button id="job-submit" class="button primary" type="submit">启动评测</button><button id="job-validate" class="button" type="button">检查配置</button></div>
+          </div>
+        </section>
+      </form>
+      <div id="job-monitor" class="master-detail" hidden>
+        <aside id="job-directory" class="panel directory" aria-labelledby="job-list-title">
+          <header class="panel-head"><h2 id="job-list-title">运行目录</h2><div class="toolbar"><output id="job-count" class="count"></output><button class="button quiet directory-toggle" type="button" aria-controls="job-directory-body" aria-expanded="false">展开目录</button></div></header>
+          <div id="job-directory-body" class="directory-body">
+            <div class="library-filters"><label class="search-field"><span class="search-icon" aria-hidden="true"></span><input id="job-search" type="search" placeholder="搜索名称、任务或状态" aria-label="搜索运行"></label><label class="field" hidden>按任务筛选<select id="job-task" aria-label="运行目录任务"></select></label></div>
+            <div id="job-list" class="record-list" aria-label="运行记录"></div>
+          </div>
+        </aside>
+        <div id="job-detail" class="stack" aria-label="作业详情"></div>
+      </div>
+    </section>
+
+    <section id="page-results" class="page" aria-labelledby="title-results" hidden>
+      <header class="page-heading"><h1 id="title-results">评测复盘</h1><div class="toolbar">
+        <nav class="view-switch" aria-label="报告位置"><a href="#results" id="nav-reports">报告</a><a href="#trash" id="nav-trash">回收站</a></nav>
+        <a class="button" href="#experiments">新建实验</a></div></header>
+      <div id="active-reports" class="master-detail">
+        <aside id="result-directory" class="panel directory" aria-labelledby="run-list-title">
+          <header class="panel-head"><h2 id="run-list-title">报告目录</h2><div class="toolbar"><output id="result-count" class="count"></output><button class="button quiet directory-toggle" type="button" aria-controls="result-directory-body" aria-expanded="false">展开目录</button></div></header>
+          <div id="result-directory-body" class="directory-body">
+            <div class="library-filters"><label class="search-field"><span class="search-icon" aria-hidden="true"></span><input id="result-search" type="search" placeholder="搜索报告或任务" aria-label="搜索报告"></label><label class="field" hidden>按任务筛选<select id="result-task" aria-label="报告目录任务"></select></label></div>
+            <div id="result-list" class="record-list" aria-label="可选评测"></div>
+          </div>
+        </aside>
+        <div id="result-detail" class="stack" aria-label="评测详情"></div>
+      </div>
+      <section id="trash-reports" class="panel" hidden aria-labelledby="trash-title">
+        <header class="panel-head"><div class="toolbar"><h2 id="trash-title">已移入回收站的报告</h2><output id="trash-count" class="count"></output></div>
+          <label class="search-field"><span class="search-icon" aria-hidden="true"></span><input id="trash-search" type="search" aria-label="搜索回收站" placeholder="搜索报告或任务"></label></header>
+        <div id="trash-list" class="panel-body"></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="report-dialog" aria-labelledby="dialog-title">
+    <header class="panel-head"><h2 id="dialog-title">管理报告</h2></header><div id="report-dialog-body" class="panel-body stack"></div>
+  </dialog>
+</body>
+</html>

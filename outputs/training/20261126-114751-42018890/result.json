@@ -1,0 +1,6 @@
+{
+  "artifacts": {
+    "weights": "vision-head.npz",
+    "per_object": "vision-metrics.json"
+  }
+}

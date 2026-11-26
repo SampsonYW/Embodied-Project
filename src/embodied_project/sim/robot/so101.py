@@ -9,7 +9,7 @@ import sapien
 
 from embodied_project.sim.cameras import add_wrist_camera
 from embodied_project.sim.settings import SO101Config, SimulationConfig
-from embodied_project.sim.constants import JOINT_NAMES
+from embodied_project.conventions import JOINT_NAMES
 
 
 class SO101Robot:
@@ -75,7 +75,7 @@ class SO101Robot:
             ]
             if len(camera_links) != 1:
                 raise RuntimeError("Expected exactly one camera_link in the SO-101 URDF")
-            self.wrist_camera = add_wrist_camera(scene, sim_config, name, camera_links[0].entity)
+            self.wrist_camera = add_wrist_camera(scene, sim_config, name, camera_links[0])
 
     @property
     def joint_limits(self) -> np.ndarray:
@@ -94,6 +94,10 @@ class SO101Robot:
 
     def get_qpos(self) -> np.ndarray:
         return self._canonical_from_sim(self.articulation.get_qpos())
+
+    def restore_qpos(self, measured: Sequence[float]) -> None:
+        """Place links at recorded joint readings without clamping or stepping physics."""
+        self.articulation.set_qpos(self._sim_from_canonical(measured))
 
     def get_qvel(self) -> np.ndarray:
         return self._canonical_from_sim(self.articulation.get_qvel())

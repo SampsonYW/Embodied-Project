@@ -9,5 +9,5 @@ if os.name == "nt":
 
 from embodied_project.sim.envs import register_envs
 
-__all__ = ["register_envs"]
+register_envs()
 

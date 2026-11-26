@@ -6,7 +6,7 @@ import pytest
 import sapien
 
 import embodied_project.sim  # noqa: F401 - registers environments
-from embodied_project.sim.layout import LIFT_CELL
+from embodied_project.rig import LIFT_CELL
 
 
 def test_cube_footprint_resets_inside_right_cell() -> None:
@@ -94,3 +94,18 @@ def test_lift_requires_clearance_for_consecutive_steps() -> None:
     assert reward == 1.0
     assert info["task_metrics"]["success"]
     env.close()
+
+
+def test_finger_contact_metrics_reset_between_episodes():
+    from embodied_project.controllers.demonstrations import demonstration_policy
+    from embodied_project.evaluation.rollout import play_episode
+
+    with gym.make("SO101Lift-v0") as env:
+        metrics = []
+        result = play_episode(env, demonstration_policy("lift"), 0,
+                              observe=lambda step, obs, info: metrics.append(info["task_metrics"]))
+        assert result.success
+        assert metrics[-1]["max_simultaneous_contacting_fingers"] == 2
+        _, info = env.reset(seed=0)
+        assert info["task_metrics"]["max_simultaneous_contacting_fingers"] == 0
+        assert info["task_metrics"]["min_pad_midpoint_to_cube_center_m"] > metrics[-1]["min_pad_midpoint_to_cube_center_m"]

@@ -1,15 +1,5 @@
-"""Seeded evaluation shared by expert and learned policies."""
-
-from __future__ import annotations
-
-from collections.abc import Callable, Iterable
+"""Single-episode Gymnasium loop shared by suites and seeded policy checks."""
 from dataclasses import dataclass
-from typing import Any
-
-import gymnasium as gym
-import numpy as np
-
-Policy = Callable[[dict[str, Any]], np.ndarray]
 
 
 @dataclass(frozen=True)
@@ -20,33 +10,33 @@ class EpisodeResult:
     termination_reason: str
 
 
-def evaluate_policy(
-    env: gym.Env,
-    policy: Policy,
-    seeds: Iterable[int],
-) -> list[EpisodeResult]:
-    """Evaluate one policy without excluding failures or timeouts."""
+def play_episode(env, policy, seed, *, options=None, transform=None, observe=None, stop_requested=None, actuate=None,
+                 policy_input=None):
+    kwargs = {"options": options} if options is not None else {}
+    obs, info = env.reset(seed=seed, **kwargs)
+    if hasattr(policy, "reset"):
+        policy.reset()
+    step, terminated, truncated = 0, False, False
+    transition = {}
+    while True:
+        stopping = not (terminated or truncated) and stop_requested is not None and stop_requested()
+        if transform is not None:
+            obs = transform(obs)
+        if observe is not None:
+            observe(step, obs, {**info, **transition, "episode_end": terminated or truncated or stopping})
+        if stopping:
+            return EpisodeResult(seed, False, step, "user_stop")
+        if terminated or truncated:
+            break
+        action = policy(policy_input(obs) if policy_input else obs)
+        obs, reward, terminated, truncated, info = env.step(actuate(action) if actuate is not None else action)
+        transition = {"commanded_action": action, "reward": reward,
+                      "terminated": terminated, "truncated": truncated}
+        step += 1
+    success = bool(info["task_metrics"]["success"])
+    reason = "success" if success else "time_limit" if truncated else "terminated"
+    return EpisodeResult(seed, success, step, reason)
 
-    results: list[EpisodeResult] = []
-    for seed in seeds:
-        observation, _ = env.reset(seed=seed)
-        terminated = False
-        truncated = False
-        steps = 0
-        info: dict[str, Any] = {}
-        while not (terminated or truncated):
-            action = policy(observation)
-            observation, _, terminated, truncated, info = env.step(action)
-            steps += 1
-        success = bool(info.get("task_metrics", {}).get("success", terminated))
-        reason = "success" if success else "time_limit" if truncated else "unknown"
-        results.append(
-            EpisodeResult(
-                seed=int(seed),
-                success=success,
-                num_steps=steps,
-                termination_reason=reason,
-            )
-        )
-    return results
 
+def evaluate_policy(env, policy, seeds):
+    return [play_episode(env, policy, seed) for seed in seeds]

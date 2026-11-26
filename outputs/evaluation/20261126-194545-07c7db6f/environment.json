@@ -1,0 +1,353 @@
+{
+  "commit": "2e04bdd3b23c859f1001eb47f6597e15b74b1710",
+  "dirty": true,
+  "source_sha256": "1e9a8245ed604ac7915c6737ec93d6190be1a06f98f4e27c26cb3d3d4890bbc0",
+  "python": "3.11.15",
+  "system": "Windows",
+  "tasks": {
+    "lift": {
+      "gym_id": "SO101Lift-v0",
+      "course_benchmark": true,
+      "arms": [
+        "right"
+      ],
+      "cameras": [
+        "front",
+        "right_wrist"
+      ],
+      "joint_order": [
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_roll",
+        "gripper"
+      ],
+      "action_unit": "rad",
+      "target": "absolute_joint_position",
+      "task_defaults": {
+        "cube_half_size_m": 0.015,
+        "cube_initial_x_m": [
+          0.15899999999999997,
+          0.293
+        ],
+        "cube_initial_y_m": [
+          -0.247,
+          -0.111
+        ],
+        "cube_initial_yaw_deg": 0.0,
+        "reserve_rotated_footprint": false,
+        "lift_clearance_m": 0.05,
+        "success_hold_steps": 5,
+        "max_episode_steps": 200,
+        "right_arm_placement": {
+          "position_m": [
+            0.0,
+            -0.18,
+            0.0
+          ],
+          "orientation_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "simulation_defaults": {
+        "sim_hz": 240,
+        "control_hz": 20,
+        "image_width": 640,
+        "image_height": 480,
+        "front_camera_fov_y_deg": null,
+        "wrist_camera_fov_y_deg": 50.0,
+        "settle_steps": 24,
+        "enable_rendering": false,
+        "wrist_camera_profile": "eai",
+        "state_only": false
+      }
+    },
+    "stack": {
+      "gym_id": "SO101Stack-v0",
+      "course_benchmark": true,
+      "arms": [
+        "right"
+      ],
+      "cameras": [
+        "front",
+        "right_wrist"
+      ],
+      "joint_order": [
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_roll",
+        "gripper"
+      ],
+      "action_unit": "rad",
+      "target": "absolute_joint_position",
+      "task_defaults": {
+        "max_episode_steps": 400,
+        "success_hold_steps": 8,
+        "cube_half_size_m": 0.015,
+        "cube_initial_yaw_deg": 0.0,
+        "green_initial_yaw_deg": 0.0,
+        "reserve_rotated_footprint": false,
+        "right_arm_placement": {
+          "position_m": [
+            0.0,
+            -0.18,
+            0.0
+          ],
+          "orientation_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "center_tolerance_m": 0.006
+      },
+      "simulation_defaults": {
+        "sim_hz": 240,
+        "control_hz": 20,
+        "image_width": 640,
+        "image_height": 480,
+        "front_camera_fov_y_deg": null,
+        "wrist_camera_fov_y_deg": 50.0,
+        "settle_steps": 24,
+        "enable_rendering": false,
+        "wrist_camera_profile": "eai",
+        "state_only": false
+      }
+    },
+    "sort": {
+      "gym_id": "SO101Sort-v0",
+      "course_benchmark": true,
+      "arms": [
+        "left",
+        "right"
+      ],
+      "cameras": [
+        "front",
+        "left_wrist",
+        "right_wrist"
+      ],
+      "joint_order": [
+        "shoulder_pan",
+        "shoulder_lift",
+        "elbow_flex",
+        "wrist_flex",
+        "wrist_roll",
+        "gripper"
+      ],
+      "action_unit": "rad",
+      "target": "absolute_joint_position",
+      "task_defaults": {
+        "max_episode_steps": 400,
+        "success_hold_steps": 8,
+        "cube_half_size_m": 0.015,
+        "cube_initial_yaw_deg": 0.0,
+        "green_initial_yaw_deg": 0.0,
+        "reserve_rotated_footprint": false,
+        "right_arm_placement": {
+          "position_m": [
+            0.0,
+            -0.18,
+            0.0
+          ],
+          "orientation_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left_arm_placement": {
+          "position_m": [
+            0.0,
+            0.18,
+            0.0
+          ],
+          "orientation_wxyz": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "red_target": [
+          0.144,
+          0.308,
+          -0.262,
+          -0.096
+        ],
+        "green_target": [
+          0.144,
+          0.308,
+          0.096,
+          0.262
+        ]
+      },
+      "simulation_defaults": {
+        "sim_hz": 240,
+        "control_hz": 20,
+        "image_width": 640,
+        "image_height": 480,
+        "front_camera_fov_y_deg": null,
+        "wrist_camera_fov_y_deg": 50.0,
+        "settle_steps": 24,
+        "enable_rendering": false,
+        "wrist_camera_profile": "eai",
+        "state_only": false
+      }
+    }
+  },
+  "policies": {
+    "tabletop_residual": {
+      "id": "tabletop_residual",
+      "module": "embodied_project.strategies.tabletop.plugin",
+      "callable": "build_residual",
+      "module_sha256": "9afdf0604317d18fc6f397cf5f19fd0b5b09016a800e197539e96d2ca1440503",
+      "package_version": "0.2.0",
+      "label": "视觉与残差策略",
+      "description": "在几何控制的抓放目标上叠加入选模型的位置修正。",
+      "inputs_text": "所选视觉模块的相机观测和当前关节角度",
+      "model": "动作阶段由程序给定，模型根据方块相对底座的位置调整抓放点。",
+      "diagnostics": {
+        "rejection": {
+          "label": "控制器停止规划的原因"
+        }
+      },
+      "components": {
+        "lift": [
+          {
+            "id": "outline",
+            "role": "视觉估计",
+            "label": "前视轮廓拟合",
+            "description": "用桌面胶带校正前视图像，再用已知边长的方块投影拟合轮廓，估计桌面位置和朝向。",
+            "diagnostics": {
+              "board_aligned": {
+                "label": "工作台已对齐"
+              },
+              "board_correlation": {
+                "label": "工作台对齐相关度"
+              },
+              "red_xy_m": {
+                "label": "红块估计位置",
+                "unit": "m",
+                "description": "视觉估计器输出的桌面 X、Y 坐标。"
+              },
+              "red_heading_deg": {
+                "label": "红块估计朝向",
+                "unit": "°",
+                "description": "视觉估计器输出的桌面内转角。"
+              },
+              "red_outline_iou": {
+                "label": "红块轮廓重合度"
+              },
+              "green_xy_m": {
+                "label": "绿块估计位置",
+                "unit": "m",
+                "description": "视觉估计器输出的桌面 X、Y 坐标。"
+              },
+              "green_heading_deg": {
+                "label": "绿块估计朝向",
+                "unit": "°",
+                "description": "视觉估计器输出的桌面内转角。"
+              },
+              "green_outline_iou": {
+                "label": "绿块轮廓重合度"
+              }
+            }
+          }
+        ],
+        "stack": [
+          {
+            "id": "outline",
+            "role": "视觉估计",
+            "label": "前视轮廓拟合",
+            "description": "用桌面胶带校正前视图像，再用已知边长的方块投影拟合轮廓，估计桌面位置和朝向。",
+            "diagnostics": {
+              "board_aligned": {
+                "label": "工作台已对齐"
+              },
+              "board_correlation": {
+                "label": "工作台对齐相关度"
+              },
+              "red_xy_m": {
+                "label": "红块估计位置",
+                "unit": "m",
+                "description": "视觉估计器输出的桌面 X、Y 坐标。"
+              },
+              "red_heading_deg": {
+                "label": "红块估计朝向",
+                "unit": "°",
+                "description": "视觉估计器输出的桌面内转角。"
+              },
+              "red_outline_iou": {
+                "label": "红块轮廓重合度"
+              },
+              "green_xy_m": {
+                "label": "绿块估计位置",
+                "unit": "m",
+                "description": "视觉估计器输出的桌面 X、Y 坐标。"
+              },
+              "green_heading_deg": {
+                "label": "绿块估计朝向",
+                "unit": "°",
+                "description": "视觉估计器输出的桌面内转角。"
+              },
+              "green_outline_iou": {
+                "label": "绿块轮廓重合度"
+              }
+            }
+          }
+        ],
+        "sort": [
+          {
+            "id": "outline",
+            "role": "视觉估计",
+            "label": "前视轮廓拟合",
+            "description": "用桌面胶带校正前视图像，再用已知边长的方块投影拟合轮廓，估计桌面位置和朝向。",
+            "diagnostics": {
+              "board_aligned": {
+                "label": "工作台已对齐"
+              },
+              "board_correlation": {
+                "label": "工作台对齐相关度"
+              },
+              "red_xy_m": {
+                "label": "红块估计位置",
+                "unit": "m",
+                "description": "视觉估计器输出的桌面 X、Y 坐标。"
+              },
+              "red_heading_deg": {
+                "label": "红块估计朝向",
+                "unit": "°",
+                "description": "视觉估计器输出的桌面内转角。"
+              },
+              "red_outline_iou": {
+                "label": "红块轮廓重合度"
+              },
+              "green_xy_m": {
+                "label": "绿块估计位置",
+                "unit": "m",
+                "description": "视觉估计器输出的桌面 X、Y 坐标。"
+              },
+              "green_heading_deg": {
+                "label": "绿块估计朝向",
+                "unit": "°",
+                "description": "视觉估计器输出的桌面内转角。"
+              },
+              "green_outline_iou": {
+                "label": "绿块轮廓重合度"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

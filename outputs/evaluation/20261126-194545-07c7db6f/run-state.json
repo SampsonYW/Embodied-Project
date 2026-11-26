@@ -1,0 +1,25 @@
+{
+  "state": "completed",
+  "pid": 19752,
+  "supports_stop": true,
+  "source_config": "D:\\Embodied-Project\\outputs\\evaluation\\20261126-194545-07c7db6f\\run.json",
+  "workers": 3,
+  "cases_by_task": {
+    "lift": [
+      "combined_random"
+    ],
+    "stack": [
+      "combined_random"
+    ],
+    "sort": [
+      "combined_random"
+    ]
+  },
+  "started_at": "2026-11-26T11:45:46.112088+00:00",
+  "ended_at": "2026-11-26T11:46:25.183470+00:00",
+  "planned": 4,
+  "pending": 0,
+  "completed": 4,
+  "errors": 0,
+  "interrupted": 0
+}

@@ -1,0 +1,29 @@
+{
+  "joint_fields": [
+    "shoulder_pan.pos",
+    "shoulder_lift.pos",
+    "elbow_flex.pos",
+    "wrist_flex.pos",
+    "wrist_roll.pos",
+    "gripper.pos"
+  ],
+  "scale": [
+    50.37856622136038,
+    54.50657582812737,
+    58.2572517340843,
+    54.46103984163771,
+    34.01506114815567,
+    35.64235357596519
+  ],
+  "offset": [
+    2.3183925811437405,
+    2.2575250836120375,
+    5.2725647899910655,
+    -0.3341687552213841,
+    -1.2261935820506125,
+    25.533078184800438
+  ],
+  "source": "course\\track1_details\\track1_reference_scripts\\calibration\\robot_joints\\eai-robot-right-follower-arm.json",
+  "calibration_status": "nominal simulation mapping",
+  "assumptions": "URDF 0 rad at calibrated encoder tick 2048; positive motor rotation; 4096 ticks/revolution. No hardware validation."
+}
