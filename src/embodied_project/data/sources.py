@@ -32,6 +32,16 @@ class RecordedDataset:
             if index >= start_frame:
                 yield np.asarray(replay.read(index).images[camera])
 
+    def synchronized_frames(self, episode_id, cameras, start_frame=0):
+        from embodied_project.replay import Replay
+        replay = Replay(self.episodes[episode_id].parents[1], episode_id)
+        if not set(cameras).issubset(replay.cameras):
+            raise ValueError(f"Missing requested RGB streams in episode {episode_id}")
+        for index in replay.steps:
+            if index >= start_frame:
+                images = replay.read(index).images
+                yield index, {name: np.asarray(images[name]) for name in cameras}
+
 
 def open_dataset(source, *, task):
     source = Path(source)

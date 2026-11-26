@@ -1,8 +1,11 @@
 policies:
   tabletop_geometry: embodied_project.strategies.tabletop.plugin:geometry
   tabletop_residual: embodied_project.strategies.tabletop.plugin:residual
+  multiview_gru: embodied_project.strategies.multiview.plugin:policy
 trainers:
   tabletop_ars: embodied_project.strategies.tabletop.trainer_plugin:trainer
   tabletop_vision: embodied_project.strategies.tabletop.trainer_plugin:vision_trainer
+  multiview_imitation: embodied_project.strategies.multiview.trainer_plugin:imitation
+  multiview_sac: embodied_project.strategies.multiview.trainer_plugin:reinforcement
 pose_estimators:
   outline: embodied_project.perception.outline:spec

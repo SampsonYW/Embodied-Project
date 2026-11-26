@@ -23,6 +23,8 @@ uv run --no-sync so101-workbench
 
 ## 从哪读起
 
+多视角神经策略已接入举起、堆叠和双臂分拣。前视与腕部图像共同驱动关节动作，可以单独执行前向检查、示教预训练或仿真 SAC。[模型、训练命令和权重用法](docs/multiview-training.md)
+
 训练从训练器入口开始，产生模型文件和指标。评测加载所选策略并调用它的单步动作接口。有权重的策略可以直接指定模型文件，固定程序也可以直接参加同一场评测。复盘从一次运行的目录读取结果和轨迹。插件的名称、指标和单位随运行保存。[训练与推理接口](docs/policy-data.md#模块之间传什么) · [评测执行](src/embodied_project/evaluation/runner.py) · [报告读取](src/embodied_project/experiments/runs.py)
 
 要追踪仓库自带的几何基线，举块示例从相机观测一直讲到关节动作。[桌面策略例子](docs/policy-data.md#从一张照片到一次抓取)

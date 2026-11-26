@@ -1,6 +1,7 @@
 """Episode-level access to the course LeRobot v3 Parquet and video shards."""
 
 import json
+from contextlib import ExitStack, closing
 from pathlib import Path
 
 import av
@@ -123,6 +124,13 @@ class EaiDataset:
         if key not in self.video_keys:
             raise ValueError(f"Unknown camera {camera}")
         return self._path(row, "video", key), row[f"videos/{key}/from_timestamp"]
+
+    def synchronized_frames(self, episode_id, cameras, start_frame=0):
+        """Yield source frame indices and all requested cameras at the same exposure index."""
+        with ExitStack() as stack:
+            streams = [stack.enter_context(closing(self.video_frames(episode_id, c, start_frame))) for c in cameras]
+            for index, frames in enumerate(zip(*streams, strict=True), start_frame):
+                yield index, dict(zip(cameras, frames))
 
     def read_episode(self, episode_id):
         row = self.episodes[episode_id]
