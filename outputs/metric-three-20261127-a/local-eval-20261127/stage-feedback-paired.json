@@ -1,0 +1,325 @@
+{
+  "selection": "Targeted regression layouts; matching actuation, perturbation, initial joints and object poses.",
+  "summary": {
+    "sort": {
+      "cases": 4,
+      "original_success": 2,
+      "new_success": 3
+    },
+    "lift": {
+      "cases": 4,
+      "original_success": 2,
+      "new_success": 4
+    },
+    "stack": {
+      "cases": 10,
+      "original_success": 2,
+      "new_success": 9
+    }
+  },
+  "episodes": [
+    {
+      "task": "sort",
+      "episode_id": "sort--baseline--x0-y0-s67100000",
+      "reference": "failure",
+      "current": "failure",
+      "original_steps": 400,
+      "current_steps": 400,
+      "red_in_target": false,
+      "green_in_target": true,
+      "attempts": {
+        "right": [
+          {
+            "step": 87,
+            "lift_tick": 20,
+            "verdict": "miss",
+            "next": "retry"
+          },
+          {
+            "step": 133,
+            "lift_tick": 12,
+            "verdict": "miss",
+            "next": "skip_arm"
+          }
+        ],
+        "left": [
+          {
+            "step": 240,
+            "lift_tick": 14,
+            "verdict": "miss",
+            "next": "retry"
+          },
+          {
+            "step": 286,
+            "lift_tick": 12,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ]
+      }
+    },
+    {
+      "task": "sort",
+      "episode_id": "sort--baseline--x0-y0-s67100002",
+      "reference": "success",
+      "current": "success",
+      "original_steps": 355,
+      "current_steps": 334,
+      "red_in_target": true,
+      "green_in_target": true,
+      "attempts": {
+        "right": [
+          {
+            "step": 92,
+            "lift_tick": 25,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ],
+        "left": [
+          {
+            "step": 271,
+            "lift_tick": 25,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ]
+      }
+    },
+    {
+      "task": "sort",
+      "episode_id": "sort--combined_random--x0-y0-s67100000",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 336,
+      "red_in_target": true,
+      "green_in_target": true,
+      "attempts": {
+        "right": [
+          {
+            "step": 92,
+            "lift_tick": 25,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ],
+        "left": [
+          {
+            "step": 271,
+            "lift_tick": 25,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ]
+      }
+    },
+    {
+      "task": "sort",
+      "episode_id": "sort--combined_random--x0-y0-s67100002",
+      "reference": "success",
+      "current": "success",
+      "original_steps": 354,
+      "current_steps": 334,
+      "red_in_target": true,
+      "green_in_target": true,
+      "attempts": {
+        "right": [
+          {
+            "step": 92,
+            "lift_tick": 25,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ],
+        "left": [
+          {
+            "step": 271,
+            "lift_tick": 25,
+            "verdict": "carried",
+            "next": "transport"
+          }
+        ]
+      }
+    },
+    {
+      "task": "lift",
+      "episode_id": "lift--baseline--x0-y0-s65100018",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 200,
+      "current_steps": 73
+    },
+    {
+      "task": "lift",
+      "episode_id": "lift--baseline--x0-y0-s65100000",
+      "reference": "success",
+      "current": "success",
+      "original_steps": 84,
+      "current_steps": 84
+    },
+    {
+      "task": "lift",
+      "episode_id": "lift--combined_random--x0-y0-s65100018",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 200,
+      "current_steps": 81
+    },
+    {
+      "task": "lift",
+      "episode_id": "lift--combined_random--x0-y0-s65100000",
+      "reference": "success",
+      "current": "success",
+      "original_steps": 84,
+      "current_steps": 84
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--baseline--x0-y0-s69400033",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 185,
+      "original_offset_mm": 88.05510401725769,
+      "final_offset_mm": 4.274077247828245,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--baseline--x0-y0-s69400005",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 189,
+      "original_offset_mm": 9.124748408794403,
+      "final_offset_mm": 1.5836397651582956,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--baseline--x0-y0-s69400000",
+      "reference": "success",
+      "current": "success",
+      "original_steps": 215,
+      "current_steps": 215,
+      "original_offset_mm": 2.8936935123056173,
+      "final_offset_mm": 2.8936935123056173,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--baseline--x0-y0-s69400016",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 190,
+      "original_offset_mm": 7.04649044200778,
+      "final_offset_mm": 1.1905744904652238,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--baseline--x0-y0-s69400026",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 185,
+      "original_offset_mm": 6.31773192435503,
+      "final_offset_mm": 4.597468767315149,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--combined_random--x0-y0-s69400033",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 219,
+      "original_offset_mm": 88.05504441261292,
+      "final_offset_mm": 5.154422949999571,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--combined_random--x0-y0-s69400005",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 190,
+      "original_offset_mm": 7.8606028109788895,
+      "final_offset_mm": 4.233468323945999,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--combined_random--x0-y0-s69400000",
+      "reference": "failure",
+      "current": "success",
+      "original_steps": 400,
+      "current_steps": 381,
+      "original_offset_mm": 124.579057097435,
+      "final_offset_mm": 4.751903470605612,
+      "post_placement": {
+        "attempted": true,
+        "phase": "open",
+        "observations": 9,
+        "released_xy_m": [
+          -0.006757492937043669,
+          -0.0025618527177796863
+        ],
+        "first_recovery_step": 303,
+        "lift_check": {
+          "red_rise_m": 0.011728478819675703,
+          "separation_rise_m": 0.013062690006743427,
+          "green_motion_m": 0.0018144581634517455,
+          "jaw_rad": 0.2492358684539795
+        },
+        "lifted_xy_m": [
+          0.01331977139049545,
+          -0.004757049410298447
+        ],
+        "verified_lift_frames": 4,
+        "translation_m": [
+          -0.014372953706323497,
+          0.0058251350855263615
+        ],
+        "centering_xy_m": [
+          0.0012737934449526533,
+          -0.0024451113921372114
+        ]
+      }
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--combined_random--x0-y0-s69400016",
+      "reference": "success",
+      "current": "success",
+      "original_steps": 183,
+      "current_steps": 183,
+      "original_offset_mm": 1.9816083367913961,
+      "final_offset_mm": 1.9816083367913961,
+      "post_placement": null
+    },
+    {
+      "task": "stack",
+      "episode_id": "stack--combined_random--x0-y0-s69400026",
+      "reference": "failure",
+      "current": "failure",
+      "original_steps": 400,
+      "current_steps": 400,
+      "original_offset_mm": 8.00717156380415,
+      "final_offset_mm": 8.00717156380415,
+      "post_placement": {
+        "attempted": false,
+        "phase": "done",
+        "observations": 3,
+        "released_xy_m": [
+          0.004855918547750221,
+          0.01534050226336657
+        ],
+        "result": "unstable_or_uncertain_support"
+      }
+    }
+  ]
+}

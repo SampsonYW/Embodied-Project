@@ -6,13 +6,20 @@ import numpy as np
 from embodied_project.conventions import ARM_INDEX
 from embodied_project.perception.estimators import PoseEstimator
 from embodied_project.rig import CUBE_HALF_SIZE_M, LEFT_CELL, LIFT_CELL
-from .geometry import BASES, cell_center, kinematics
+from embodied_project.strategies.metric_contact.gripper_geometry import pad_midpoint_in_gripper
+from .geometry import BASES, cell_center, kinematics, reachable_hover
 from .prior import StackPolicy
 
 
 # Effective pad contact points in gripper_link coordinates for open and loaded grasps.
 TOOLS = {"lift": ((0.044, 0., -0.103), (0.011, 0., -0.108)),
          "sort": ((0.025, 0., -0.100), (0.017, 0., -0.100))}
+PICK_TICKS = (24, 22, 20, 26)
+SORT_RETRY_PICK_TICKS = (4, 12, 12, 13)
+SORT_PLACE_TICKS = (28, 25, 16, 18)
+SORT_REOPEN_TICKS, SORT_HOME_TICKS, SORT_SETTLE_TICKS = 6, 21, 8
+# The SO-101 pad separation is 59 mm at approach and 30 mm at first cube contact.
+SORT_RETRY_APPROACH_RAD, SORT_CUBE_WIDTH_RAD = .55, .16
 
 
 def make_policy(task, residual, estimator: PoseEstimator):
@@ -29,6 +36,15 @@ class Motion:
     home: bool = False
 
 
+@dataclass
+class SortMissMotion:
+    arm: str
+    outcome: str
+    hover: np.ndarray
+    tick: int = 0
+    start: np.ndarray | None = None
+
+
 class PickPlacePolicy:
     """Each leg requests a new object pose before moving an arm toward it."""
     def __init__(self, task, residual, estimator):
@@ -37,6 +53,8 @@ class PickPlacePolicy:
         self.task = task
         self.residual = residual
         self.estimator = estimator
+        self.fast_handoff = False
+        self.adapt_hover = False
         self.reset()
 
     def reset(self):
@@ -45,44 +63,251 @@ class PickPlacePolicy:
         self.finished = False
         self.command = None
         self.diagnostics = {}
+        self._right_home = None
+        self._wait_for_home = False
+        self._last_hover = {}
+        self._open_pick_hover = {}
+        self._short_pick = None
+        self._retry_quarter_turn = 0
+        self._retry_neighbor = None
+        self._miss_motion = None
+        self._clock = 0
+        self.sort_recovery_command = False
+        self.sort_grasp_attempts = {"right": 0, "left": 0}
 
     @property
     def needs_image(self):
-        return not self.finished and not self.motions
+        return not self.finished and not self.motions and not self._wait_for_home and self._miss_motion is None
+
+    @property
+    def motion_phase(self):
+        if self._miss_motion is not None:
+            rec = self._miss_motion
+            if rec.tick < SORT_REOPEN_TICKS:
+                return rec.arm, 9, rec.tick, SORT_REOPEN_TICKS
+            return rec.arm, 8, rec.tick - SORT_REOPEN_TICKS, SORT_HOME_TICKS
+        if self.finished or not self.motions:
+            return None
+        return self.arm, self.phase, self.tick, self.motions[self.phase].steps
+
+    def retry_grasp(self, arm):
+        self._miss_motion = self._short_pick = None
+        if arm == "right":
+            self._right_home = None
+        # A retried left grasp gets a fresh frame after any unfinished right-arm parking.
+        self._wait_for_home = self._right_home is not None
+        self.leg = int(arm == "left")
+        self.phase = self.tick = 0
+        self.motions = []
+        self.finished = False
 
     @property
     def required_cameras(self):
         return self.estimator.cameras if self.needs_image else ()
 
+    def handle_grasp_miss(self, arm, remaining_steps=None):
+        """Apply an external visual miss verdict before the active Sort lift's next command."""
+        phase = self.motion_phase
+        if self.task != "sort" or phase is None or phase[:2] != (arm, 3):
+            return "ignored"
+        if remaining_steps is not None and (not isinstance(remaining_steps, (int, np.integer)) or remaining_steps < 0):
+            raise ValueError("remaining_steps must include this tick and be nonnegative")
+        remaining = max(0, 400 - self._clock)
+        if remaining_steps is not None:
+            remaining = min(remaining, int(remaining_steps))
+        final_release = sum(SORT_PLACE_TICKS[:3]) + SORT_SETTLE_TICKS
+        other_leg = sum(PICK_TICKS) + final_release
+        required = SORT_REOPEN_TICKS + sum(SORT_RETRY_PICK_TICKS)
+        if arm == "right":
+            # Reserve the full right-arm retreat. Fast handoff parks the right arm while
+            # the left approaches; its normal clearance and camera gates remain in force.
+            required += sum(SORT_PLACE_TICKS) + (0 if self.fast_handoff else SORT_HOME_TICKS) + other_leg
+        else:
+            required += final_release
+        can_retry = self.sort_grasp_attempts[arm] == 0 and remaining >= required
+        can_switch = arm == "right" and remaining >= SORT_REOPEN_TICKS + SORT_HOME_TICKS + other_leg
+        if can_retry:
+            outcome = "retry"
+        elif can_switch:
+            outcome = "skip_arm"
+        else:
+            outcome = "finish"
+        self.diagnostics.setdefault("sort_grasp_misses", []).append(dict(arm=arm, step=self._clock + 1,
+            lift_tick=phase[2], attempt=self.sort_grasp_attempts[arm], remaining_steps=remaining,
+            required_retry_steps=required, outcome=outcome))
+        if can_retry:
+            self.sort_grasp_attempts[arm] += 1
+        self._begin_sort_clear(arm, outcome)
+        return outcome
+
+    def _begin_sort_clear(self, arm, outcome):
+        # Recover above the old pick before asking the front camera where the cube is now.
+        self._miss_motion = SortMissMotion(arm, outcome, self._open_pick_hover[arm].copy())
+        self.motions = []
+        self.phase = self.tick = 0
+        self._short_pick = None
+        self._retry_quarter_turn = 0
+        self._retry_neighbor = None
+
+    def _sort_clear_command(self, measured):
+        self.sort_recovery_command = True
+        rec = self._miss_motion
+        row = ARM_INDEX[rec.arm]
+        parking = rec.tick >= SORT_REOPEN_TICKS
+        tick = rec.tick - SORT_REOPEN_TICKS if parking else rec.tick
+        length = SORT_HOME_TICKS if parking else SORT_REOPEN_TICKS
+        if tick == 0:
+            rec.start = self.command[row].copy() if parking else measured[row].copy()
+        target = np.array([0., 0., 0., 0., 0., 1.]) if parking else rec.hover
+        fraction = min(1., (tick + 1)/(.76 * length))
+        self.command[row] = np.clip(rec.start + fraction * (target - rec.start), *kinematics(rec.arm).limits)
+        rec.tick += 1
+        if tick + 1 == length and (parking or rec.outcome != "skip_arm"):
+            self._miss_motion = None
+            if rec.outcome == "retry":
+                self._short_pick = rec.arm
+            elif rec.outcome == "skip_arm":
+                self.leg = 1
+            else:
+                self.finished = True
+        return self.command.copy()
+
     def _plan(self, observation):
         self.arm = "left" if self.leg else "right"
         color = "green" if self.leg else "red"
-        pose = self.estimator.estimate(observation, (color,), self.diagnostics)[color]
+        short_pick = self._short_pick == self.arm
+        other = None
+        if short_pick and self.arm == "right" and hasattr(kinematics("right"), "grasp_face"):
+            try:
+                poses = self.estimator.estimate(observation, ("red", "green"), self.diagnostics)
+                pose, other = poses["red"], poses.get("green")
+            except (ValueError, KeyError):
+                pose = self.estimator.estimate(observation, (color,), self.diagnostics)[color]
+        else:
+            pose = self.estimator.estimate(observation, (color,), self.diagnostics)[color]
         source, self.heading = pose.xy_m, pose.yaw_rad
         base = BASES[self.arm]
         pick = np.r_[source, CUBE_HALF_SIZE_M] + self.residual.offset(source, base, placing=False)
         up = np.array([0., 0., 0.074])
-        self.motions = [Motion(pick + up, 1., 24), Motion(pick, 1., 22), Motion(None, 0.09, 20),
-                        Motion(pick + up, 0.09, 26)]
+        approach, lower, close, lift = SORT_RETRY_PICK_TICKS if short_pick else PICK_TICKS
+        opening = SORT_RETRY_APPROACH_RAD if short_pick else 1.
+        if short_pick:
+            # Aim between the two pads on the upper half of the block. Centering the
+            # moving jaw's sweep keeps the fixed finger from pushing the target away.
+            pick = pick + np.array([0., 0., CUBE_HALF_SIZE_M / 3])
+        self.motions = [Motion(pick + up, opening, approach), Motion(pick, opening, lower),
+                        Motion(pick if short_pick else None, 0.09, close),
+                        Motion(pick + up, 0.09, lift)]
+        self._retry_quarter_turn = 0
+        if other is not None:
+            from .sort_retry_axis import select_axis
+            measured = observation["joint_position"][ARM_INDEX[self.arm]]
+            self._retry_neighbor = np.asarray(other.xy_m, dtype=float)
+            self._retry_quarter_turn, report = select_axis(kinematics(self.arm), measured, self.motions,
+                self.heading, self._retry_neighbor, SORT_CUBE_WIDTH_RAD, self.adapt_hover)
+            self.diagnostics["sort_retry_axis"] = report
         if self.task == "lift":
             return
         dest = cell_center(LEFT_CELL if self.arm == "left" else LIFT_CELL)
         height = CUBE_HALF_SIZE_M + 0.004
         place = np.r_[dest, height] + self.residual.offset(dest, base, placing=True)
-        self.motions.extend([Motion(place + up * 0.8, 0.09, 28), Motion(place, 0.09, 25),
-                             Motion(None, 0.78, 16), Motion(place + up * 0.8, 1., 18)])
+        transfer, lower, release, retreat = SORT_PLACE_TICKS
+        self.motions.extend([Motion(place + up * 0.8, 0.09, transfer), Motion(place, 0.09, lower),
+                             Motion(None, 0.78, release), Motion(place + up * 0.8, 1., retreat)])
         if self.task == "sort" and self.leg == 0:
-            self.motions.append(Motion(None, 1., 21, home=True))
+            self.motions.append(Motion(None, 1., SORT_HOME_TICKS, home=True))
+
+    @staticmethod
+    def _fraction(tick, move):
+        return min(1., tick / (0.76 * move.steps))
+
+    def _overlap_right_home(self, measured):
+        """At the end of the right retreat, verify opening, height and the outboard parking path."""
+        q = np.asarray(measured[ARM_INDEX["right"]])
+        home = self.motions[-1]
+        self.diagnostics.update(sort_handoff="serial_clearance", sort_handoff_saved_steps=0)
+        if not np.isfinite(q).all() or q[-1] < self.motions[-3].opening:
+            return False
+        fk, tool = kinematics("right"), TOOLS["sort"][0]
+        pose = fk.gripper(q)
+        point = pose[:3, 3] + pose[:3, :3] @ tool
+        if not (LIFT_CELL[0] <= point[0] <= LIFT_CELL[1] and LIFT_CELL[2] <= point[1] <= LIFT_CELL[3]
+                and point[2] >= 4 * CUBE_HALF_SIZE_M):
+            return False
+        start = self.command[ARM_INDEX["right"]].copy()
+        target = np.array([0., 0., 0., 0., 0., home.opening])
+        for tick in range(1, home.steps + 1):
+            pose = fk.gripper(start + self._fraction(tick, home) * (target - start))
+            pad_y = pose[1, 3] + pose[1, :3] @ tool
+            if max(pose[1, 3], pad_y) > LIFT_CELL[3]:
+                return False
+        self._right_home = (home, start, target)
+        self._home_tick = 0
+        return True
+
+    def _advance_right_home(self):
+        home, start, target = self._right_home
+        self._home_tick += 1
+        # Only the right row belongs to the overlapping return.
+        self.command[ARM_INDEX["right"]] = start + self._fraction(self._home_tick, home) * (target - start)
+        if self._home_tick == home.steps:
+            self._right_home = None
+            self._wait_for_home = False
+
+    def _solve_sort_transit(self, model, xyz, move, tool):
+        """A contact-loaded joint posture can seed a different branch of the same bounded IK."""
+        def solve(seed):
+            return self._grasp(model, xyz, move, seed, tool)
+
+        try:
+            return solve(self.start)
+        except ValueError as original:
+            for name, seed in (("previous_hover", self._last_hover.get(self.arm)), ("neutral", np.zeros(6))):
+                if seed is None or np.array_equal(seed, self.start):
+                    continue
+                try:
+                    target = solve(seed)
+                except ValueError:
+                    continue
+                # A seed is never a commanded pose. Screen the actual joint interpolation
+                # for a dip below the lower endpoint before adopting another IK solution.
+                start_pose = model.gripper(self.start)
+                floor = min(start_pose[2, 3] + start_pose[2, :3] @ tool, xyz[2]) - .0004
+                for tick in range(1, move.steps + 1):
+                    q = self.start + self._fraction(tick, move) * (target - self.start)
+                    pose = model.gripper(q)
+                    if pose[2, 3] + pose[2, :3] @ tool < floor:
+                        break
+                else:
+                    self.diagnostics.setdefault("transit_ik_reseeds", []).append(dict(
+                        arm=self.arm, phase=self.phase, seed=name, target_m=np.asarray(xyz).tolist()))
+                    return target
+            raise original
+
+    def _grasp(self, model, xyz, move, seed, tool):
+        if self._short_pick == self.arm and self.phase <= 3 and self._retry_quarter_turn:
+            return model.grasp_face(xyz, self.heading, move.opening, seed, tool, quarter_turn=self._retry_quarter_turn)
+        return model.grasp(xyz, self.heading, move.opening, seed, tool)
 
     def __call__(self, observation):
+        self._clock += 1
+        self.sort_recovery_command = False
         measured = observation["joint_position"]
         if self.command is None:
             self.command = np.array(measured, copy=True)
         if self.finished:
             return self.command.copy()
+        if self._miss_motion is not None:
+            return self._sort_clear_command(measured)
+        if self._wait_for_home:
+            self._advance_right_home()
+            return self.command.copy()
+        early_view = self._right_home is not None and self.needs_image
         try:
             if self.needs_image:
                 self._plan(observation)
+                if early_view and self.diagnostics.get("green_heading_fallback", False):
+                    raise ValueError("Green silhouette unclear before right arm is parked")
             move = self.motions[self.phase]
             row = ARM_INDEX[self.arm]
             if self.tick == 0:
@@ -93,20 +318,68 @@ class PickPlacePolicy:
                     self.target = self.command[row].copy()
                     self.target[-1] = move.opening
                 else:
-                    self.target = kinematics(self.arm).grasp(move.xyz, self.heading, move.opening, self.start,
-                                                            TOOLS[self.task][int(move.opening < 0.4)])
+                    model = kinematics(self.arm)
+                    tool = TOOLS[self.task][int(move.opening < 0.4)]
+                    if self._short_pick == self.arm and self.phase <= 3:
+                        jaw = self.start[5] if self.phase == 3 else move.opening
+                        tool = pad_midpoint_in_gripper(max(jaw, SORT_CUBE_WIDTH_RAD))
+                    def solve(xyz):
+                        if self.adapt_hover and self.task == "sort" and self.phase in (3, 4, 7):
+                            return self._solve_sort_transit(model, xyz, move, tool)
+                        return self._grasp(model, xyz, move, self.start, tool)
+                    if self.adapt_hover and self.phase in (0, 3):
+                        self.target = reachable_hover(solve, move.xyz, self.diagnostics, self.arm, self.phase)
+                    else:
+                        self.target = solve(move.xyz)
+                    if self._short_pick == self.arm and self._retry_quarter_turn and self.phase == 1:
+                        from .sort_retry_axis import clear_descent
+                        if not clear_descent(model, self.start, self.target, self._retry_neighbor):
+                            raise ValueError("Measured retry wrist cannot descend clear of the neighboring block")
+                    if self.task == "sort" and self.phase == 0:
+                        self._open_pick_hover[self.arm] = self.target.copy()
+                        self._open_pick_hover[self.arm][-1] = 1.
+                    if self.adapt_hover and self.task == "sort" and self.phase in (0, 3, 4):
+                        self._last_hover[self.arm] = self.target.copy()
             self.tick += 1
-            fraction = min(1., self.tick / (0.76 * move.steps))
+            if self._short_pick == self.arm and self._retry_quarter_turn and self.phase == 0:
+                fraction = self.tick / move.steps
+            else:
+                fraction = self._fraction(self.tick, move)
             self.command[row] = self.start + fraction * (self.target - self.start)
+            if self._right_home is not None:
+                if early_view:
+                    self.diagnostics.update(sort_handoff="parallel_home",
+                                            sort_handoff_saved_steps=self._right_home[0].steps - self._home_tick)
+                self._advance_right_home()
             if self.tick == move.steps:
                 self.tick = 0
                 self.phase += 1
+                if (self.fast_handoff and self.task == "sort" and self.arm == "right"
+                        and self.phase == len(self.motions) - 1 and self.motions[-1].home
+                        and self._overlap_right_home(measured)):
+                    self.phase += 1
                 if self.phase == len(self.motions):
                     self.motions = []
                     self.phase = 0
+                    self._short_pick = None
                     self.leg += 1
                     self.finished = self.leg >= (2 if self.task == "sort" else 1)
         except ValueError as exc:
+            if self._short_pick == self.arm and self.phase <= 3:
+                outcome = "skip_arm" if self.arm == "right" else "finish"
+                self.diagnostics.setdefault("sort_retry_rejections", []).append(dict(
+                    arm=self.arm, step=self._clock, phase=self.phase, reason=str(exc), outcome=outcome))
+                self._begin_sort_clear(self.arm, outcome)
+                return self._sort_clear_command(measured)
+            if early_view:
+                self.diagnostics.update(sort_handoff="serial_reobserve", sort_handoff_reason=str(exc),
+                                        sort_handoff_saved_steps=0)
+                self.motions = []
+                self._wait_for_home = True
+                self._advance_right_home()
+                return self.command.copy()
             self.diagnostics["rejection"] = str(exc)
+            if self.motion_phase:
+                self.diagnostics["rejection_phase"] = dict(arm=self.arm, phase=self.phase, tick=self.tick)
             self.finished = True
         return self.command.copy()

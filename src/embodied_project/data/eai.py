@@ -90,6 +90,11 @@ class EaiDataset:
 
     def video_frames(self, episode_id, camera, start_frame=0):
         """Yield original RGB frames for one camera, aligned to episode frame indices."""
+        with closing(self._decoded_frames(episode_id, camera, start_frame)) as stream:
+            for frame in stream:
+                yield frame.to_ndarray(format="rgb24")
+
+    def _decoded_frames(self, episode_id, camera, start_frame):
         row = self.episodes[episode_id]
         key = "observation.images." + self.layout.course_camera(camera)
         if key not in self.video_keys:
@@ -112,7 +117,7 @@ class EaiDataset:
                     continue
                 if index != count:
                     raise ValueError(f"Discontinuous video timestamps for {key}")
-                yield frame.to_ndarray(format="rgb24")
+                yield frame
                 count += 1
                 if count == row["length"]:
                     return
@@ -131,6 +136,28 @@ class EaiDataset:
             streams = [stack.enter_context(closing(self.video_frames(episode_id, c, start_frame))) for c in cameras]
             for index, frames in enumerate(zip(*streams, strict=True), start_frame):
                 yield index, dict(zip(cameras, frames))
+
+    def synchronized_frames_at(self, episode_id, cameras, indices):
+        """Decode sequentially and convert only requested exposures to full-resolution RGB."""
+        indices = np.asarray(indices)
+        if indices.ndim != 1:
+            raise ValueError("Expected a vector of frame indices")
+        if not len(indices):
+            return
+        if (indices.dtype.kind not in "iu" or np.any(indices[1:] <= indices[:-1]) or indices[0] < 0
+                or indices[-1] >= self.episodes[episode_id]["length"]):
+            raise ValueError("Expected increasing frame indices inside the episode")
+        first = int(indices[0])
+        wanted = iter(indices)
+        next_index = next(wanted)
+        with ExitStack() as stack:
+            streams = [stack.enter_context(closing(self._decoded_frames(episode_id, c, first))) for c in cameras]
+            for index, frames in enumerate(zip(*streams, strict=True), first):
+                if index == next_index:
+                    yield index, {c: frame.to_ndarray(format="rgb24") for c, frame in zip(cameras, frames, strict=True)}
+                    next_index = next(wanted, None)
+                    if next_index is None:
+                        return
 
     def read_episode(self, episode_id):
         row = self.episodes[episode_id]

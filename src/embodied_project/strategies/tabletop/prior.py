@@ -3,7 +3,7 @@ import numpy as np
 
 from embodied_project.conventions import ARM_INDEX
 from embodied_project.controllers.demonstrations import DEMOS
-from .geometry import BASES, kinematics
+from .geometry import BASES, kinematics, reachable_hover
 
 
 # Front-camera fits in the demonstrated layout, in metres. Each is an offline RGB annotation.
@@ -50,6 +50,7 @@ class StackPolicy:
         self.residual = residual
         self.estimator = estimator
         self.demo = DEMOS["stack"]
+        self.adapt_hover = False
         self.reset()
 
     def reset(self):
@@ -61,6 +62,15 @@ class StackPolicy:
     @property
     def needs_image(self):
         return not self.rejected and self.index == 0 and self.tick == 0
+
+    @property
+    def motion_phase(self):
+        if self.rejected or self.index == len(self.demo.phases):
+            return None
+        return "right", self.index, self.tick, self.demo.phases[self.index][-1]
+
+    def retry_grasp(self, arm):
+        self.index = self.tick = 0
 
     @property
     def required_cameras(self):
@@ -83,8 +93,13 @@ class StackPolicy:
                     self.place = np.r_[green - ANCHORS["green"], 0.] + self.residual.offset(green, BASES["right"], placing=True)
                 self.start = self.command[row].copy()
                 picking = self.index < 4
-                self.target = translated("right", reference, self.pick if picking else self.place,
-                                         self.yaw if picking else 0.)
+                def solve(offset):
+                    return translated("right", reference, offset, self.yaw if picking else 0.)
+                offset = self.pick if picking else self.place
+                if self.adapt_hover and self.index in (0, 3):
+                    self.target = reachable_hover(solve, offset, self.diagnostics, "right", self.index)
+                else:
+                    self.target = solve(offset)
             except ValueError as exc:
                 self.diagnostics["rejection"] = str(exc)
                 self.rejected = True

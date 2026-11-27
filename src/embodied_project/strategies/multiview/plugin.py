@@ -1,8 +1,8 @@
 """Inference declaration and artifact identity, available without PyTorch."""
 from functools import lru_cache
-from hashlib import sha256
 
 from embodied_project.policy import PolicySpec
+from embodied_project.policy.artifacts import digest
 from . import COURSE_TASKS, DEVICE
 
 
@@ -10,11 +10,7 @@ def configure(task, options, root):
     path = root / options["artifact"]
     if not path.is_file():
         raise ValueError(f"找不到 {task} 的策略权重文件：{path}")
-    digest = sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    fingerprint = digest.hexdigest()
+    fingerprint = digest(path)
     if options.get("sha256", fingerprint) != fingerprint:
         raise ValueError("策略权重与评测记录的 SHA-256 不一致")
     return {**options, "sha256": fingerprint}

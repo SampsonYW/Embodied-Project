@@ -7,3 +7,5 @@ outputs/training/**/*.pt filter=lfs diff=lfs merge=lfs -text
 outputs/training/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
 outputs/pretrained/*.onnx filter=lfs diff=lfs merge=lfs -text
 outputs/evaluation/**/trajectories/*.npz binary
+outputs/front-*/**/*.json -text
+outputs/metric-three-*/**/*.json -text

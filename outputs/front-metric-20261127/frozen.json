@@ -1,0 +1,24 @@
+{
+  "candidates": {
+    "original": {
+      "weights": "outputs/front-direct-20261127/continued-fit/best.pt",
+      "sha256": "883134208984198d300be208bcd49eb2ea6465292d657da9ef938d09715dfffe",
+      "epoch": 25,
+      "validation": 0.891006964480264
+    },
+    "metric": {
+      "weights": "outputs/front-metric-20261127/metric/continued/best.pt",
+      "sha256": "ea436706684fb6d9a7c6faee5482b6d596de103512936ec135a1078d09ff8884",
+      "epoch": 26,
+      "validation": 0.9387501040297046
+    },
+    "expanded": {
+      "weights": "outputs/front-metric-20261127/expanded/continued/best.pt",
+      "sha256": "6769205a2d23fffe41907e1364008c883f962ab445d6d69379c3cd465ce3bbaa",
+      "epoch": 26,
+      "validation": 0.9557674344516677
+    }
+  },
+  "selected_by_validation": "expanded",
+  "protocol_sha256": "609cdea4351bae343708b53324536fa2c94aa0a13c0f941403427fc37c12f692"
+}

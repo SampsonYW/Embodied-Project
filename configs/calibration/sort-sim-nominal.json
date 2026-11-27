@@ -1,0 +1,50 @@
+{
+  "joint_fields": [
+    "left_shoulder_pan.pos",
+    "left_shoulder_lift.pos",
+    "left_elbow_flex.pos",
+    "left_wrist_flex.pos",
+    "left_wrist_roll.pos",
+    "left_gripper.pos",
+    "right_shoulder_pan.pos",
+    "right_shoulder_lift.pos",
+    "right_elbow_flex.pos",
+    "right_wrist_flex.pos",
+    "right_wrist_roll.pos",
+    "right_gripper.pos"
+  ],
+  "scale": [
+    50.67226171040834,
+    54.73540276275427,
+    59.20968636733908,
+    54.7813988995297,
+    33.715988978764074,
+    36.768113192577744,
+    50.37856622136038,
+    54.50657582812737,
+    58.2572517340843,
+    54.4610398416377,
+    34.01506114815567,
+    35.64235357596519
+  ],
+  "offset": [
+    5.713175281772251,
+    3.2745591939546586,
+    8.537693006357856,
+    -2.6050420168067205,
+    0.12929919834498094,
+    24.534686971235196,
+    2.3183925811437405,
+    2.2575250836120375,
+    5.2725647899910655,
+    -0.33416875522139833,
+    -1.2261935820506125,
+    25.533078184800438
+  ],
+  "source": [
+    "course/track1_details/track1_reference_scripts/calibration/robot_joints/eai-robot-bi-follower_left.json",
+    "course/track1_details/track1_reference_scripts/calibration/robot_joints/eai-robot-bi-follower_right.json"
+  ],
+  "calibration_status": "nominal simulation mapping",
+  "assumptions": "URDF 0 rad at calibrated encoder tick 2048; positive motor rotation; 4096 ticks/revolution. No hardware validation."
+}

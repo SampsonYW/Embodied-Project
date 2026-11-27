@@ -3,19 +3,27 @@ import numpy as np
 
 from embodied_project.rig import CUBE_HALF_SIZE_M
 from .board import align_front
-from .cube import cube_pose
+from .cube import cube_mask, cube_pose
 from .estimators import EstimatorSpec, PlanarPose
 
 
 class OutlineEstimator:
     cameras = ("front",)
 
+    def __init__(self, masks=None):
+        self.masks = masks
+
     def estimate(self, observation, objects, diagnostics):
         image, correlation = align_front(observation["images"]["front"])
         diagnostics.update(board_aligned=correlation is not None, board_correlation=correlation)
+        segment = cube_mask
+        if self.masks is not None:
+            masks = self.masks(image)
+            def segment(_, color):
+                return masks[color]
         result = {}
         for name in objects:
-            xy, heading, score = cube_pose(image, CUBE_HALF_SIZE_M, color=name)
+            xy, heading, score = cube_pose(image, CUBE_HALF_SIZE_M, color=name, segment=segment)
             diagnostics[name + "_outline_iou"] = float(score)
             diagnostics[name + "_xy_m"] = [float(v) for v in xy]
             diagnostics[name + "_heading_deg"] = float(heading)

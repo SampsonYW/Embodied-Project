@@ -1,0 +1,25 @@
+{
+  "format": "supervised_rgb_front_v1",
+  "seed": 1142,
+  "initialization": "prior supervised weights",
+  "initial_checkpoint_sha256": "c61385d9625626cf94a8e27fa9cca7e53c5ed9b43d566eede568c932960705c1",
+  "initial_epoch": 10,
+  "device": "cpu",
+  "epochs": 16,
+  "learning_rate": 0.00055,
+  "batch_size": 48,
+  "input": "single front RGB; no task ID or robot state",
+  "trainable_parameters": 68795,
+  "shared_threshold": 0.5,
+  "audits": [
+    "outputs\\front-vision-20261127-v2\\lift\\occlusion-fit-label-check\\data_audit.json",
+    "outputs\\front-vision-20261127-v2\\stack\\occlusion-fit-label-check\\data_audit.json",
+    "outputs\\front-vision-20261127-v2\\sort\\fit-label-check\\data_audit.json"
+  ],
+  "selection": "mean across task/colors of returned within 10mm among clear and withheld among fully hidden",
+  "training_layouts": 456,
+  "validation_layouts": 150,
+  "training_frames": 20528,
+  "validation_frames": 7123,
+  "loss": "foreground BCE and Dice, class-balanced visibility BCE, clear-only standardized XY Huber"
+}

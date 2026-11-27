@@ -1,0 +1,61 @@
+{
+  "format": "taskwise_supervised_front_v1",
+  "selection_protocol_sha256": "5c21a818392d942ca27915f372ace6f9cc4ea973341d4c8a0a1dda440bf52668",
+  "tasks": {
+    "lift": {
+      "candidate": "transfer",
+      "colors": [
+        "red"
+      ],
+      "members": [
+        {
+          "kind": "task",
+          "weights": "weights/183f50976a3a1d82f34824a5e91d00385f07deb459d18f8ebd48d7b6ec4b43cb.pt",
+          "sha256": "183f50976a3a1d82f34824a5e91d00385f07deb459d18f8ebd48d7b6ec4b43cb"
+        }
+      ]
+    },
+    "stack": {
+      "candidate": "mean3",
+      "colors": [
+        "red",
+        "green"
+      ],
+      "members": [
+        {
+          "kind": "shared",
+          "weights": "weights/e93f621838eab54757595c94e7869f077fcb52c44587fb351cea9ee59595d2fc.pt",
+          "sha256": "e93f621838eab54757595c94e7869f077fcb52c44587fb351cea9ee59595d2fc"
+        },
+        {
+          "kind": "task",
+          "weights": "weights/67b36dbfec6ebf201077558190db1b7df593b6520e109bc753b3904d6ee84f6d.pt",
+          "sha256": "67b36dbfec6ebf201077558190db1b7df593b6520e109bc753b3904d6ee84f6d"
+        },
+        {
+          "kind": "task",
+          "weights": "weights/5dbffcdca1e78eaa53f10a8539d0be1219e95fb13d168b0ac3333dc525b0806d.pt",
+          "sha256": "5dbffcdca1e78eaa53f10a8539d0be1219e95fb13d168b0ac3333dc525b0806d"
+        }
+      ]
+    },
+    "sort": {
+      "candidate": "historical",
+      "colors": [
+        "red",
+        "green"
+      ],
+      "members": [
+        {
+          "kind": "calibrated",
+          "weights": "weights/f499172ac71660bae09727318c4bd50e626f1cc0abd372edb64058cd5bbd45da.pt",
+          "sha256": "f499172ac71660bae09727318c4bd50e626f1cc0abd372edb64058cd5bbd45da",
+          "base_bundle": "bases/sort/bundle.json",
+          "base_sha256": "bf6664dba7a17567521efad989c50446be3ac16d2ce7c1a0e5514c05a20bc6c1"
+        }
+      ]
+    }
+  },
+  "base_root": ".",
+  "selection_manifest_sha256": "003f39281eff3dfcdd5c55bc67a8d726a7f62cc1df7432f20afcc4e25e6bdced"
+}

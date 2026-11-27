@@ -1,0 +1,78 @@
+{
+  "data": "whole simulated trajectories",
+  "resolution": [
+    96,
+    128
+  ],
+  "detector": "outputs\\structured-20m-20261127-RbVWpX\\vision\\vision.pt",
+  "strength_by_seed_mod_3": [
+    0,
+    0.55,
+    1
+  ],
+  "roll_in": "alternating nominal and guided every three seeds",
+  "local_stride": 4,
+  "transit_stride": 10,
+  "jobs": [
+    {
+      "task": "sort",
+      "split": "training",
+      "first": 82080000,
+      "count": 96
+    },
+    {
+      "task": "sort",
+      "split": "validation",
+      "first": 82092000,
+      "count": 30
+    },
+    {
+      "task": "sort",
+      "split": "blind",
+      "first": 82104000,
+      "count": 48
+    },
+    {
+      "task": "lift",
+      "split": "training",
+      "first": 83160000,
+      "count": 96
+    },
+    {
+      "task": "lift",
+      "split": "validation",
+      "first": 83172000,
+      "count": 30
+    },
+    {
+      "task": "lift",
+      "split": "blind",
+      "first": 83184000,
+      "count": 48
+    },
+    {
+      "task": "stack",
+      "split": "training",
+      "first": 84240000,
+      "count": 96
+    },
+    {
+      "task": "stack",
+      "split": "validation",
+      "first": 84252000,
+      "count": 30
+    },
+    {
+      "task": "stack",
+      "split": "blind",
+      "first": 84264000,
+      "count": 48
+    }
+  ],
+  "frozen_actors": true,
+  "inspected_course_regression": {
+    "task": "sort",
+    "seed": 67100000,
+    "excluded_from_all_splits": true
+  }
+}

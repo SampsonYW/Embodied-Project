@@ -1,0 +1,11 @@
+{
+  "reason": "The original Lift training/validation sets had zero fully hidden objects. Only two/three of the first 35 Stack training layouts had a hidden red/green cube. The extension was designed from training and validation coverage.",
+  "task_seed_bases": {"lift": 88920000, "stack": 90000000},
+  "occlusion_splits": {"training": [0,72], "validation": [12000,24], "blind": [24000,48]},
+  "fresh_natural_blind": {"offset": 36000, "count": 36, "roll_in": "mixed", "local_stride": 4, "transit_stride": 10},
+  "split_unit": "scene seed, including all paired exposures and target colors",
+  "natural_proportion": "Separate the natural deployment distribution and paired visibility challenges in performance tables.",
+  "old_natural_blind": "The original 48 layouts per task in lift/data/blind and stack/data/blind are excluded from the new qualification cohort.",
+  "negative_controls": "Use same physical arm/prop and target at varying exposure levels. Include the prop visibly beside the block and the restored clear view.",
+  "model_selection": "Fit on original training scenes plus paired training. Select thresholds and retain-or-tune XY on original and paired validation. Freeze before the final natural and paired blind assessments."
+}

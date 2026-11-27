@@ -127,6 +127,8 @@ class EpisodeWorker:
                 parameters = job["parameters"]
                 fingerprint = parameters.get("sha256") or (json.dumps(parameters, sort_keys=True) if parameters else "")
                 key = "|".join((job["task"], job["controller"], fingerprint))
+                if job.get("actuation_group"):
+                    key = "|".join((job["task"], "paired", job["actuation_group"]))
                 row = _run_episode(ep, env, policy, writer, self.stop_requested, observation_mode=observation_mode,
                                    on_demand=on_demand, actuation_key=key)
         except Exception as exc:
@@ -192,7 +194,7 @@ def _run_batch(batches, output, workers, writer_factory, control, root):
 
 
 def run_suite(config_path, *, output_dir=None, workers=1, writer_factory=None,
-              episode_id=None, cases=None, episode_ids=None, root=PROJECT_ROOT):
+              episode_id=None, cases=None, episode_ids=None, root=PROJECT_ROOT, title=""):
     if type(workers) is not int or workers < 1:
         raise ValueError("workers must be a positive integer")
     from_manifest = isinstance(config_path, dict)
@@ -211,7 +213,7 @@ def run_suite(config_path, *, output_dir=None, workers=1, writer_factory=None,
 
     if manifest(output) is None:
         selection = {"cases": cases} if cases else {"episode_ids": episode_ids or [episode_id]} if episode_ids or episode_id else {}
-        create_manifest(output, "evaluation", cfg, workers=workers, planned=planned, selection=selection)
+        create_manifest(output, "evaluation", cfg, title=title, workers=workers, planned=planned, selection=selection)
 
     from embodied_project.workspace import provenance
     registry = policies(root)

@@ -38,6 +38,7 @@ class LiftEnv(BaseSO101Env):
         self._success_streak = 0
         self._min_gripper_distance = np.inf
         self._max_contacting_fingers = 0
+        self._two_finger_lift_streak = self._max_two_finger_lift_streak = 0
 
     def _finger_contacts(self):
         touching = set()
@@ -61,8 +62,11 @@ class LiftEnv(BaseSO101Env):
         pads = np.array([(link.entity_pose.to_transformation_matrix() @ point)[:3] for link, point in self._pads])
         distance = float(np.linalg.norm(pads.mean(axis=0) - cube_position))
         self._min_gripper_distance = min(self._min_gripper_distance, distance)
-        self._max_contacting_fingers = max(self._max_contacting_fingers, self._finger_contacts())
+        fingers = self._finger_contacts()
+        self._max_contacting_fingers = max(self._max_contacting_fingers, fingers)
         lifted_now = cube_bottom_height >= self.task_config.lift_clearance_m
+        self._two_finger_lift_streak = self._two_finger_lift_streak + 1 if lifted_now and fingers == 2 else 0
+        self._max_two_finger_lift_streak = max(self._max_two_finger_lift_streak, self._two_finger_lift_streak)
         if lifted_now:
             self._success_streak += 1
         else:
@@ -71,6 +75,7 @@ class LiftEnv(BaseSO101Env):
         return {
             "min_pad_midpoint_to_cube_center_m": self._min_gripper_distance,
             "max_simultaneous_contacting_fingers": self._max_contacting_fingers,
+            "max_two_finger_lift_streak": self._max_two_finger_lift_streak,
             "success": success,
             "lifted_now": lifted_now,
             "success_streak": self._success_streak,

@@ -1,13 +1,12 @@
 """Actor network and portable, inference-only weights."""
-import math
 from pathlib import Path
 
 import torch
 from torch import nn
-from torch.nn import functional as F
 from torchvision.models import ResNet18_Weights, resnet18
 
 from .contract import Contract
+from ..control.recurrent import sample_action, select_device
 
 
 class Actor(nn.Module):
@@ -53,19 +52,7 @@ class Actor(nn.Module):
         return mean.tanh()
 
     def sample(self, features, proprio):
-        mean, log_std = self.distribution(features, proprio)
-        normal = torch.distributions.Normal(mean, log_std.exp())
-        raw = normal.rsample()
-        log_jacobian = 2 * (math.log(2) - raw - F.softplus(-2 * raw))
-        return raw.tanh(), (normal.log_prob(raw) - log_jacobian).sum(dim=-1)
-
-
-def select_device(name):
-    if name == "auto":
-        name = "cuda" if torch.cuda.is_available() else "cpu"
-    if name not in ("cpu", "cuda") or (name == "cuda" and not torch.cuda.is_available()):
-        raise ValueError(f"Requested PyTorch device is unavailable: {name}")
-    return torch.device(name)
+        return sample_action(*self.distribution(features, proprio))
 
 
 def save_actor(actor, path):

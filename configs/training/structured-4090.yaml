@@ -1,0 +1,73 @@
+# 单张 RTX 4090 的仿真训练配方。联合入口按阶段传递本次生成的权重。
+seed: 419
+tasks:
+  lift: {dataset: datasets/eai/lift, calibration: configs/calibration/lift-sim-nominal.json}
+  stack: {dataset: datasets/eai/stack, calibration: configs/calibration/lift-sim-nominal.json}
+  sort: {dataset: datasets/eai/sort, calibration: configs/calibration/sort-sim-nominal.json}
+
+vision:
+  scope: all
+  backbone: imagenet
+  scenes_per_task: 64
+  validation_scenes: 16
+  frames_per_scene: 8
+  phase_steps: 400
+  randomization_strength: 1.0
+  epochs: 20
+  batch_size: 24
+  learning_rate: 0.0003
+  real_centers: configs/perception/real-centres.json
+
+imitation:
+  # 0 表示使用分区内所有回合以及每个回合的完整时序。
+  episodes_per_split: 0
+  frames_per_episode: 0
+  history: 4
+  max_delta_rad: 0.12
+  epochs: 20
+  batch_size: 128
+  learning_rate: 0.0003
+  vision_batch_size: 32
+  prefetch_episodes: 2
+
+sac:
+  steps: 1000000
+  num_envs: 32
+  physics_workers: 10
+  cuda_graphs: true
+  # 32 个环境合计采集 16,384 步，每个环境先用示教策略探索 512 步。
+  warmup_steps: 16384
+  replay_capacity: 100000
+  batch_size: 128
+  updates_per_batch: 8
+  learning_rate: 0.0003
+  gamma: 0.99
+  tau: 0.005
+  shaping_weight: 0.5
+  randomization_strength: 1.0
+  position_noise: 0.035
+  dropout: 0.10
+  delay: 0.15
+  action_noise_std_rad: 0.003
+  episode_steps: 0
+  report_interval: 2048
+  save_interval: 5000
+
+evaluation:
+  # 与仓库既有组合扰动评测的前 50 个种子对齐，两种条件使用相同布局和完整任务时限。
+  recording: trajectory
+  seeds: [31000, 31001, 31002, 31003, 31004, 31005, 31006, 31007, 31008, 31009,
+          31010, 31011, 31012, 31013, 31014, 31015, 31016, 31017, 31018, 31019,
+          31020, 31021, 31022, 31023, 31024, 31025, 31026, 31027, 31028, 31029,
+          31030, 31031, 31032, 31033, 31034, 31035, 31036, 31037, 31038, 31039,
+          31040, 31041, 31042, 31043, 31044, 31045, 31046, 31047, 31048, 31049]
+  cases:
+    - name: baseline
+    - name: combined_random
+      randomization:
+        cube_yaw_deg: [-45, 45]
+        front_translation_mm: [-7, 7]
+        front_rotation_deg: [-1.5, 1.5]
+        radial_k1: [-0.08, 0.08]
+        exposure_ev: [-0.35, 0.35]
+      robot: {action_noise_std_rad: 0.003}

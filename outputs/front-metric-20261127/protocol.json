@@ -1,0 +1,44 @@
+{
+  "scope": "Supervised RGB-only front vision. One model for all tasks and colors.",
+  "architecture": "supervised_rgb_front_v1, 68795 trainable parameters, common visibility cutoff 0.5",
+  "fit": {
+    "audits": [
+      "outputs/front-vision-20261127-v2/lift/occlusion-fit-label-check/data_audit.json",
+      "outputs/front-vision-20261127-v2/stack/occlusion-fit-label-check/data_audit.json",
+      "outputs/front-vision-20261127-v2/sort/fit-label-check/data_audit.json"
+    ],
+    "training_layouts_before_expansion": 456,
+    "validation_layouts": 150,
+    "initial_epochs": 10,
+    "extra_epochs": 16,
+    "initial_seed": 1141,
+    "continued_seed": 1142,
+    "initial_lr": 0.0015,
+    "continued_lr": 0.00055,
+    "batch_size": 48,
+    "original_comparator": "outputs/front-direct-20261127/continued-fit/best.pt",
+    "conditions": {
+      "metric": "Original data and settings. Change only the XY loss to Huber in metres, 0.005 m transition and common 0.030 m loss unit.",
+      "expanded": "Same metric loss, architecture, validation and epochs. Add 300 independent physically settled initial exposures per task. Realized optimizer steps can differ because each epoch traverses the whole training set."
+    },
+    "selection": "Pre-existing validation selection, averaged per task/color over the clear-within-10mm rate and fully-hidden rejection rate. Continue from the best of the first 10 optimization epochs, using a fresh AdamW and preserving the first-phase candidate."
+  },
+  "additional_training": {
+    "first_seeds": {"lift": 96000000, "stack": 96120000, "sort": 96240000},
+    "count_per_task": 300,
+    "strength_schedule": "seed mod 3, equally distributed among 0, 0.55, 1",
+    "labels": "same exposed RGB, renderer entity and mesh masks and instantaneous physical world centres as the original collector",
+    "split": "training",
+    "roll_in": "initial reset exposure on the task's physical workspace; every additional layout contributes exactly one frame"
+  },
+  "fresh_test": {
+    "first_seeds": {"lift": 97080000, "stack": 97200000, "sort": 97320000},
+    "controlled_seed_offset": 12000,
+    "natural_layouts_per_task": 18,
+    "controlled_occlusion_layouts_per_task": 18,
+    "natural_trajectories": {"lift": "mixed", "stack": "mixed", "sort": "deployed"},
+    "metrics": "Score all frozen candidates on identical RGB. Primary natural rate is within 10mm over all clear exposures, macro averaged across the five task/color groups. Separately report hidden false positives in natural trajectories and controlled stress.",
+    "uncertainty": "Paired cluster bootstrap over whole layouts within each task, same resampled layouts for every model. Keep both colors and all frames from each layout together.",
+    "reuse": "Previous 108-layout holdout is a known comparison set only. Fresh 108 layouts above are opened for model scoring only after freezing both new candidates."
+  }
+}

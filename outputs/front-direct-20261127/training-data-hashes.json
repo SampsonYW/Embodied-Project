@@ -1,0 +1,11 @@
+{
+  "verified_against_original_audit": {
+    "training": 456,
+    "validation": 150
+  },
+  "receipts": [
+    "outputs/front-vision-20261127-v2/lift/occlusion-fit-label-check/data_audit.json",
+    "outputs/front-vision-20261127-v2/stack/occlusion-fit-label-check/data_audit.json",
+    "outputs/front-vision-20261127-v2/sort/fit-label-check/data_audit.json"
+  ]
+}

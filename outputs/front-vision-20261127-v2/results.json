@@ -1,0 +1,1347 @@
+{
+  "lift": {
+    "splits": {
+      "training": {
+        "scenes": 168,
+        "frames": 3111,
+        "with_instance_mask": 168
+      },
+      "validation": {
+        "scenes": 54,
+        "frames": 1028,
+        "with_instance_mask": 54
+      },
+      "blind": {
+        "scenes": 84,
+        "frames": 1557,
+        "with_instance_mask": 84
+      }
+    },
+    "by_color": {
+      "red": {
+        "hidden": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "clear": {
+          "numerator": 737,
+          "denominator": 737,
+          "rate": 1.0
+        },
+        "partial": {
+          "numerator": 0,
+          "denominator": 0,
+          "rate": null
+        },
+        "clear_error_same_frames_old": {
+          "n": 737,
+          "median_mm": 1.9977337215095758,
+          "p90_mm": 5.895355995744466
+        },
+        "clear_error_same_frames_new": {
+          "n": 737,
+          "median_mm": 1.9977337215095758,
+          "p90_mm": 5.895355995744466
+        },
+        "clear10_old": {
+          "numerator": 697,
+          "denominator": 737,
+          "rate": 0.9457259158751696
+        },
+        "clear10_new": {
+          "numerator": 697,
+          "denominator": 737,
+          "rate": 0.9457259158751696
+        },
+        "position_source": "old",
+        "threshold": 0.5
+      }
+    },
+    "natural_blind_scenes": 36,
+    "controlled": {
+      "robot_arm": {
+        "red": {
+          "hidden": {
+            "numerator": 0,
+            "denominator": 236,
+            "rate": 0.0
+          },
+          "clear": {
+            "numerator": 122,
+            "denominator": 138,
+            "rate": 0.8840579710144928
+          },
+          "episodes": 48
+        }
+      },
+      "additional_object": {
+        "red": {
+          "hidden": {
+            "numerator": 12,
+            "denominator": 90,
+            "rate": 0.13333333333333333
+          },
+          "clear": {
+            "numerator": 128,
+            "denominator": 133,
+            "rate": 0.9624060150375939
+          },
+          "episodes": 48
+        }
+      }
+    },
+    "paired_clear_hidden_clear": [
+      {
+        "source_family": "additional_object",
+        "color": "red",
+        "attempted_layouts": 48,
+        "layouts_with_rendered_hidden": 48,
+        "clear_hidden_clear_layouts": 48,
+        "old_fully_correct_layouts": 0,
+        "new_fully_correct_layouts": 43
+      },
+      {
+        "source_family": "robot_arm",
+        "color": "red",
+        "attempted_layouts": 48,
+        "layouts_with_rendered_hidden": 47,
+        "clear_hidden_clear_layouts": 47,
+        "old_fully_correct_layouts": 0,
+        "new_fully_correct_layouts": 47
+      }
+    ],
+    "pose_cross_check": {
+      "n": 915,
+      "median_mm": 3.860071977268593e-05,
+      "p90_mm": 7.12792139296027e-05
+    },
+    "layouts_by_roll_in": [
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "n": 18
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "n": 18
+      },
+      {
+        "split": "blind",
+        "roll_in": "paired_front_occlusion",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "paired_front_occlusion",
+        "n": 72
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "n": 15
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "n": 15
+      },
+      {
+        "split": "validation",
+        "roll_in": "paired_front_occlusion",
+        "n": 24
+      }
+    ],
+    "layouts_by_strength": [
+      {
+        "split": "blind",
+        "strength": 0.0,
+        "n": 28
+      },
+      {
+        "split": "blind",
+        "strength": 0.55,
+        "n": 28
+      },
+      {
+        "split": "blind",
+        "strength": 1.0,
+        "n": 28
+      },
+      {
+        "split": "training",
+        "strength": 0.0,
+        "n": 56
+      },
+      {
+        "split": "training",
+        "strength": 0.55,
+        "n": 56
+      },
+      {
+        "split": "training",
+        "strength": 1.0,
+        "n": 56
+      },
+      {
+        "split": "validation",
+        "strength": 0.0,
+        "n": 18
+      },
+      {
+        "split": "validation",
+        "strength": 0.55,
+        "n": 18
+      },
+      {
+        "split": "validation",
+        "strength": 1.0,
+        "n": 18
+      }
+    ],
+    "source_outcomes": [
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 2
+      },
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 16
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 6
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 12
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 5
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 43
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 15
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 33
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 3
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 12
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 7
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 8
+      }
+    ],
+    "initial_xy_bbox_m": {
+      "red": {
+        "minimum": [
+          0.1652636080980301,
+          -0.23988565802574158
+        ],
+        "maximum": [
+          0.2861584722995758,
+          -0.11722151190042496
+        ]
+      }
+    },
+    "deployed_retry_layouts": {},
+    "deployed_retries": [],
+    "exposures": [
+      {
+        "split": "blind",
+        "visibility": "clear",
+        "n": 1104
+      },
+      {
+        "split": "blind",
+        "visibility": "hidden",
+        "n": 326
+      },
+      {
+        "split": "blind",
+        "visibility": "partial",
+        "n": 127
+      },
+      {
+        "split": "training",
+        "visibility": "clear",
+        "n": 2411
+      },
+      {
+        "split": "training",
+        "visibility": "hidden",
+        "n": 493
+      },
+      {
+        "split": "training",
+        "visibility": "partial",
+        "n": 207
+      },
+      {
+        "split": "validation",
+        "visibility": "clear",
+        "n": 794
+      },
+      {
+        "split": "validation",
+        "visibility": "hidden",
+        "n": 164
+      },
+      {
+        "split": "validation",
+        "visibility": "partial",
+        "n": 70
+      }
+    ],
+    "by_strength": [
+      {
+        "split": "blind",
+        "strength": 0.0,
+        "n": 518
+      },
+      {
+        "split": "blind",
+        "strength": 0.55,
+        "n": 517
+      },
+      {
+        "split": "blind",
+        "strength": 1.0,
+        "n": 522
+      },
+      {
+        "split": "training",
+        "strength": 0.0,
+        "n": 1032
+      },
+      {
+        "split": "training",
+        "strength": 0.55,
+        "n": 1063
+      },
+      {
+        "split": "training",
+        "strength": 1.0,
+        "n": 1016
+      },
+      {
+        "split": "validation",
+        "strength": 0.0,
+        "n": 338
+      },
+      {
+        "split": "validation",
+        "strength": 0.55,
+        "n": 344
+      },
+      {
+        "split": "validation",
+        "strength": 1.0,
+        "n": 346
+      }
+    ]
+  },
+  "stack": {
+    "splits": {
+      "training": {
+        "scenes": 168,
+        "frames": 6123,
+        "with_instance_mask": 168
+      },
+      "validation": {
+        "scenes": 54,
+        "frames": 1952,
+        "with_instance_mask": 54
+      },
+      "blind": {
+        "scenes": 84,
+        "frames": 2939,
+        "with_instance_mask": 84
+      }
+    },
+    "by_color": {
+      "red": {
+        "hidden": {
+          "numerator": 0,
+          "denominator": 1,
+          "rate": 0.0
+        },
+        "clear": {
+          "numerator": 1171,
+          "denominator": 1273,
+          "rate": 0.9198743126472899
+        },
+        "partial": {
+          "numerator": 0,
+          "denominator": 14,
+          "rate": 0.0
+        },
+        "clear_error_same_frames_old": {
+          "n": 1171,
+          "median_mm": 2.4895265232771635,
+          "p90_mm": 7.565835025161505
+        },
+        "clear_error_same_frames_new": {
+          "n": 1171,
+          "median_mm": 2.4895265232771635,
+          "p90_mm": 7.565835025161505
+        },
+        "clear10_old": {
+          "numerator": 1214,
+          "denominator": 1273,
+          "rate": 0.9536527886881383
+        },
+        "clear10_new": {
+          "numerator": 1123,
+          "denominator": 1273,
+          "rate": 0.8821681068342498
+        },
+        "position_source": "old",
+        "threshold": 0.9994928240776062
+      },
+      "green": {
+        "hidden": {
+          "numerator": 0,
+          "denominator": 90,
+          "rate": 0.0
+        },
+        "clear": {
+          "numerator": 1104,
+          "denominator": 1138,
+          "rate": 0.9701230228471002
+        },
+        "partial": {
+          "numerator": 6,
+          "denominator": 60,
+          "rate": 0.1
+        },
+        "clear_error_same_frames_old": {
+          "n": 1104,
+          "median_mm": 1.949070137925446,
+          "p90_mm": 5.120093701407313
+        },
+        "clear_error_same_frames_new": {
+          "n": 1104,
+          "median_mm": 1.949070137925446,
+          "p90_mm": 5.120093701407313
+        },
+        "clear10_old": {
+          "numerator": 1119,
+          "denominator": 1138,
+          "rate": 0.9833040421792618
+        },
+        "clear10_new": {
+          "numerator": 1095,
+          "denominator": 1138,
+          "rate": 0.9622144112478032
+        },
+        "position_source": "old",
+        "threshold": 0.6890660524368286
+      }
+    },
+    "natural_blind_scenes": 36,
+    "controlled": {
+      "robot_arm": {
+        "red": {
+          "hidden": {
+            "numerator": 0,
+            "denominator": 204,
+            "rate": 0.0
+          },
+          "clear": {
+            "numerator": 79,
+            "denominator": 143,
+            "rate": 0.5524475524475524
+          },
+          "episodes": 48
+        },
+        "green": {
+          "hidden": {
+            "numerator": 1,
+            "denominator": 221,
+            "rate": 0.004524886877828055
+          },
+          "clear": {
+            "numerator": 104,
+            "denominator": 120,
+            "rate": 0.8666666666666667
+          },
+          "episodes": 48
+        }
+      },
+      "additional_object": {
+        "red": {
+          "hidden": {
+            "numerator": 1,
+            "denominator": 96,
+            "rate": 0.010416666666666666
+          },
+          "clear": {
+            "numerator": 93,
+            "denominator": 138,
+            "rate": 0.6739130434782609
+          },
+          "episodes": 48
+        },
+        "green": {
+          "hidden": {
+            "numerator": 8,
+            "denominator": 96,
+            "rate": 0.08333333333333333
+          },
+          "clear": {
+            "numerator": 124,
+            "denominator": 137,
+            "rate": 0.9051094890510949
+          },
+          "episodes": 48
+        }
+      }
+    },
+    "paired_clear_hidden_clear": [
+      {
+        "source_family": "additional_object",
+        "color": "green",
+        "attempted_layouts": 48,
+        "layouts_with_rendered_hidden": 48,
+        "clear_hidden_clear_layouts": 48,
+        "old_fully_correct_layouts": 0,
+        "new_fully_correct_layouts": 42
+      },
+      {
+        "source_family": "additional_object",
+        "color": "red",
+        "attempted_layouts": 48,
+        "layouts_with_rendered_hidden": 48,
+        "clear_hidden_clear_layouts": 48,
+        "old_fully_correct_layouts": 0,
+        "new_fully_correct_layouts": 40
+      },
+      {
+        "source_family": "robot_arm",
+        "color": "green",
+        "attempted_layouts": 48,
+        "layouts_with_rendered_hidden": 48,
+        "clear_hidden_clear_layouts": 48,
+        "old_fully_correct_layouts": 0,
+        "new_fully_correct_layouts": 47
+      },
+      {
+        "source_family": "robot_arm",
+        "color": "red",
+        "attempted_layouts": 48,
+        "layouts_with_rendered_hidden": 47,
+        "clear_hidden_clear_layouts": 47,
+        "old_fully_correct_layouts": 0,
+        "new_fully_correct_layouts": 40
+      }
+    ],
+    "pose_cross_check": {
+      "n": 1816,
+      "median_mm": 4.1776646141547644e-05,
+      "p90_mm": 7.185897620934484e-05
+    },
+    "layouts_by_roll_in": [
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "n": 18
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "n": 18
+      },
+      {
+        "split": "blind",
+        "roll_in": "paired_front_occlusion",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "paired_front_occlusion",
+        "n": 72
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "n": 15
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "n": 15
+      },
+      {
+        "split": "validation",
+        "roll_in": "paired_front_occlusion",
+        "n": 24
+      }
+    ],
+    "layouts_by_strength": [
+      {
+        "split": "blind",
+        "strength": 0.0,
+        "n": 28
+      },
+      {
+        "split": "blind",
+        "strength": 0.55,
+        "n": 28
+      },
+      {
+        "split": "blind",
+        "strength": 1.0,
+        "n": 28
+      },
+      {
+        "split": "training",
+        "strength": 0.0,
+        "n": 56
+      },
+      {
+        "split": "training",
+        "strength": 0.55,
+        "n": 56
+      },
+      {
+        "split": "training",
+        "strength": 1.0,
+        "n": 56
+      },
+      {
+        "split": "validation",
+        "strength": 0.0,
+        "n": 18
+      },
+      {
+        "split": "validation",
+        "strength": 0.55,
+        "n": 18
+      },
+      {
+        "split": "validation",
+        "strength": 1.0,
+        "n": 18
+      }
+    ],
+    "source_outcomes": [
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 15
+      },
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 3
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 12
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 6
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 34
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 14
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 39
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 9
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 13
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 2
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 9
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 6
+      }
+    ],
+    "initial_xy_bbox_m": {
+      "red": {
+        "minimum": [
+          0.16529394686222076,
+          -0.23989063501358032
+        ],
+        "maximum": [
+          0.2865963578224182,
+          -0.11733551323413849
+        ]
+      },
+      "green": {
+        "minimum": [
+          0.16541032493114471,
+          -0.24047304689884186
+        ],
+        "maximum": [
+          0.28625527024269104,
+          -0.11761868745088577
+        ]
+      }
+    },
+    "deployed_retry_layouts": {},
+    "deployed_retries": [],
+    "exposures": [
+      {
+        "split": "blind",
+        "visibility": "clear",
+        "n": 4502
+      },
+      {
+        "split": "blind",
+        "visibility": "hidden",
+        "n": 879
+      },
+      {
+        "split": "blind",
+        "visibility": "partial",
+        "n": 497
+      },
+      {
+        "split": "training",
+        "visibility": "clear",
+        "n": 10042
+      },
+      {
+        "split": "training",
+        "visibility": "hidden",
+        "n": 1407
+      },
+      {
+        "split": "training",
+        "visibility": "partial",
+        "n": 797
+      },
+      {
+        "split": "validation",
+        "visibility": "clear",
+        "n": 3130
+      },
+      {
+        "split": "validation",
+        "visibility": "hidden",
+        "n": 487
+      },
+      {
+        "split": "validation",
+        "visibility": "partial",
+        "n": 287
+      }
+    ],
+    "by_strength": [
+      {
+        "split": "blind",
+        "strength": 0.0,
+        "n": 1986
+      },
+      {
+        "split": "blind",
+        "strength": 0.55,
+        "n": 1974
+      },
+      {
+        "split": "blind",
+        "strength": 1.0,
+        "n": 1918
+      },
+      {
+        "split": "training",
+        "strength": 0.0,
+        "n": 4172
+      },
+      {
+        "split": "training",
+        "strength": 0.55,
+        "n": 4050
+      },
+      {
+        "split": "training",
+        "strength": 1.0,
+        "n": 4024
+      },
+      {
+        "split": "validation",
+        "strength": 0.0,
+        "n": 1274
+      },
+      {
+        "split": "validation",
+        "strength": 0.55,
+        "n": 1344
+      },
+      {
+        "split": "validation",
+        "strength": 1.0,
+        "n": 1286
+      }
+    ]
+  },
+  "sort": {
+    "splits": {
+      "training": {
+        "scenes": 120,
+        "frames": 11294,
+        "with_instance_mask": 120
+      },
+      "validation": {
+        "scenes": 42,
+        "frames": 4143,
+        "with_instance_mask": 42
+      },
+      "blind": {
+        "scenes": 66,
+        "frames": 6499,
+        "with_instance_mask": 66
+      }
+    },
+    "by_color": {
+      "red": {
+        "hidden": {
+          "numerator": 0,
+          "denominator": 757,
+          "rate": 0.0
+        },
+        "clear": {
+          "numerator": 5092,
+          "denominator": 5170,
+          "rate": 0.9849129593810445
+        },
+        "partial": {
+          "numerator": 10,
+          "denominator": 572,
+          "rate": 0.017482517482517484
+        },
+        "clear_error_same_frames_old": {
+          "n": 5092,
+          "median_mm": 2.430114895105362,
+          "p90_mm": 8.018367178738119
+        },
+        "clear_error_same_frames_new": {
+          "n": 5092,
+          "median_mm": 2.344371285289526,
+          "p90_mm": 7.475704234093433
+        },
+        "clear10_old": {
+          "numerator": 4864,
+          "denominator": 5170,
+          "rate": 0.9408123791102514
+        },
+        "clear10_new": {
+          "numerator": 4824,
+          "denominator": 5170,
+          "rate": 0.9330754352030948
+        },
+        "position_source": "fine",
+        "threshold": 0.5314521789550781
+      },
+      "green": {
+        "hidden": {
+          "numerator": 0,
+          "denominator": 624,
+          "rate": 0.0
+        },
+        "clear": {
+          "numerator": 5171,
+          "denominator": 5251,
+          "rate": 0.9847648067034851
+        },
+        "partial": {
+          "numerator": 40,
+          "denominator": 624,
+          "rate": 0.0641025641025641
+        },
+        "clear_error_same_frames_old": {
+          "n": 5171,
+          "median_mm": 2.224947093054652,
+          "p90_mm": 7.9147694632411
+        },
+        "clear_error_same_frames_new": {
+          "n": 5171,
+          "median_mm": 2.224947093054652,
+          "p90_mm": 7.9147694632411
+        },
+        "clear10_old": {
+          "numerator": 4918,
+          "denominator": 5251,
+          "rate": 0.9365835079032565
+        },
+        "clear10_new": {
+          "numerator": 4867,
+          "denominator": 5251,
+          "rate": 0.9268710721767283
+        },
+        "position_source": "old",
+        "threshold": 0.5
+      }
+    },
+    "natural_blind_scenes": 66,
+    "controlled": {},
+    "paired_clear_hidden_clear": [],
+    "pose_cross_check": {
+      "n": 2736,
+      "median_mm": 4.300806172623345e-05,
+      "p90_mm": 9.832107394789334e-05
+    },
+    "layouts_by_roll_in": [
+      {
+        "split": "blind",
+        "roll_in": "deployed",
+        "n": 18
+      },
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "n": 24
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "n": 24
+      },
+      {
+        "split": "training",
+        "roll_in": "deployed",
+        "n": 24
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "n": 48
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "n": 48
+      },
+      {
+        "split": "validation",
+        "roll_in": "deployed",
+        "n": 12
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "n": 15
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "n": 15
+      }
+    ],
+    "layouts_by_strength": [
+      {
+        "split": "blind",
+        "strength": 0.0,
+        "n": 22
+      },
+      {
+        "split": "blind",
+        "strength": 0.55,
+        "n": 22
+      },
+      {
+        "split": "blind",
+        "strength": 1.0,
+        "n": 22
+      },
+      {
+        "split": "training",
+        "strength": 0.0,
+        "n": 40
+      },
+      {
+        "split": "training",
+        "strength": 0.55,
+        "n": 40
+      },
+      {
+        "split": "training",
+        "strength": 1.0,
+        "n": 40
+      },
+      {
+        "split": "validation",
+        "strength": 0.0,
+        "n": 14
+      },
+      {
+        "split": "validation",
+        "strength": 0.55,
+        "n": 14
+      },
+      {
+        "split": "validation",
+        "strength": 1.0,
+        "n": 14
+      }
+    ],
+    "source_outcomes": [
+      {
+        "split": "blind",
+        "roll_in": "deployed",
+        "pick_place_success": false,
+        "n": 7
+      },
+      {
+        "split": "blind",
+        "roll_in": "deployed",
+        "pick_place_success": true,
+        "n": 11
+      },
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 12
+      },
+      {
+        "split": "blind",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 12
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 14
+      },
+      {
+        "split": "blind",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 10
+      },
+      {
+        "split": "training",
+        "roll_in": "deployed",
+        "pick_place_success": false,
+        "n": 7
+      },
+      {
+        "split": "training",
+        "roll_in": "deployed",
+        "pick_place_success": true,
+        "n": 17
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 15
+      },
+      {
+        "split": "training",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 33
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 29
+      },
+      {
+        "split": "training",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 19
+      },
+      {
+        "split": "validation",
+        "roll_in": "deployed",
+        "pick_place_success": false,
+        "n": 2
+      },
+      {
+        "split": "validation",
+        "roll_in": "deployed",
+        "pick_place_success": true,
+        "n": 10
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "pick_place_success": false,
+        "n": 5
+      },
+      {
+        "split": "validation",
+        "roll_in": "guided",
+        "pick_place_success": true,
+        "n": 10
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "pick_place_success": false,
+        "n": 12
+      },
+      {
+        "split": "validation",
+        "roll_in": "nominal",
+        "pick_place_success": true,
+        "n": 3
+      }
+    ],
+    "initial_xy_bbox_m": {
+      "red": {
+        "minimum": [
+          0.1663026362657547,
+          -0.054952528327703476
+        ],
+        "maximum": [
+          0.28634971380233765,
+          0.0562802329659462
+        ]
+      },
+      "green": {
+        "minimum": [
+          0.16530992090702057,
+          -0.056712180376052856
+        ],
+        "maximum": [
+          0.28638744354248047,
+          0.056329064071178436
+        ]
+      }
+    },
+    "deployed_retry_layouts": {
+      "training": 9,
+      "validation": 3,
+      "blind": 6
+    },
+    "deployed_retries": [
+      {
+        "split": "blind",
+        "arm": "left",
+        "n": 2
+      },
+      {
+        "split": "blind",
+        "arm": "right",
+        "n": 5
+      },
+      {
+        "split": "training",
+        "arm": "left",
+        "n": 4
+      },
+      {
+        "split": "training",
+        "arm": "right",
+        "n": 7
+      },
+      {
+        "split": "validation",
+        "arm": "left",
+        "n": 3
+      },
+      {
+        "split": "validation",
+        "arm": "right",
+        "n": 1
+      }
+    ],
+    "exposures": [
+      {
+        "split": "blind",
+        "visibility": "clear",
+        "n": 10421
+      },
+      {
+        "split": "blind",
+        "visibility": "hidden",
+        "n": 1381
+      },
+      {
+        "split": "blind",
+        "visibility": "partial",
+        "n": 1196
+      },
+      {
+        "split": "training",
+        "visibility": "clear",
+        "n": 18600
+      },
+      {
+        "split": "training",
+        "visibility": "hidden",
+        "n": 1989
+      },
+      {
+        "split": "training",
+        "visibility": "partial",
+        "n": 1999
+      },
+      {
+        "split": "validation",
+        "visibility": "clear",
+        "n": 6560
+      },
+      {
+        "split": "validation",
+        "visibility": "hidden",
+        "n": 876
+      },
+      {
+        "split": "validation",
+        "visibility": "partial",
+        "n": 850
+      }
+    ],
+    "by_strength": [
+      {
+        "split": "blind",
+        "strength": 0.0,
+        "n": 4334
+      },
+      {
+        "split": "blind",
+        "strength": 0.55,
+        "n": 4306
+      },
+      {
+        "split": "blind",
+        "strength": 1.0,
+        "n": 4358
+      },
+      {
+        "split": "training",
+        "strength": 0.0,
+        "n": 7462
+      },
+      {
+        "split": "training",
+        "strength": 0.55,
+        "n": 7560
+      },
+      {
+        "split": "training",
+        "strength": 1.0,
+        "n": 7566
+      },
+      {
+        "split": "validation",
+        "strength": 0.0,
+        "n": 2738
+      },
+      {
+        "split": "validation",
+        "strength": 0.55,
+        "n": 2780
+      },
+      {
+        "split": "validation",
+        "strength": 1.0,
+        "n": 2768
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "overlap": {
+    "natural": {
+      "with_training_or_validation": 0,
+      "with_earlier_tests": 0,
+      "with_other_fresh_cohort": 0
+    },
+    "controlled": {
+      "with_training_or_validation": 0,
+      "with_earlier_tests": 0,
+      "with_other_fresh_cohort": 0
+    }
+  },
+  "layouts": 180,
+  "frames": 8760,
+  "geometry": "blind-projection.json"
+}

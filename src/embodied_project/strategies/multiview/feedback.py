@@ -1,23 +1,12 @@
 """Causal actor inputs. The feedback loop has no access to an environment or reward."""
 from collections import deque
-from typing import NamedTuple
 
 import numpy as np
 import torch
 
 from .contract import history_window, rgb_views
 from .model import load_actor, select_device
-
-
-class Frame(NamedTuple):
-    features: torch.Tensor
-    proprio: torch.Tensor
-
-
-def batch_windows(windows, device):
-    features = torch.stack([torch.stack([f.features for f in w]) for w in windows])
-    proprio = torch.stack([torch.stack([f.proprio for f in w]) for w in windows])
-    return features.to(device), proprio.to(device)
+from ..control.recurrent import Frame, batch_windows
 
 
 class Feedback:

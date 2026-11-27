@@ -1,0 +1,8 @@
+{
+  "scope": "Final front-camera localizer by task, following permission to use fine-tuning and the best available model. Locked before validation selection or new test scoring.",
+  "single_candidates": ["shared", "pooled_continued", "scratch", "transfer", "historical"],
+  "means": {"mean2": ["pooled_continued", "transfer"], "mean3": ["pooled_continued", "transfer", "scratch"]},
+  "combination": "For compatible directly supervised networks take the unweighted arithmetic mean of raw world XY predictions and of sigmoid visibility probabilities, then apply their shared 0.5 cutoff. Historical calibrated predictions are a standalone candidate with their published thresholds.",
+  "select": "For every candidate on the same existing validation split, score each annotated color and each perturbation strength using clear returned within 10mm and correct rejection of fully hidden targets where observed. Average the available rates inside each color/strength cell, then equally across cells. Select the highest-scoring candidate once per task. Break exact ties by weakest-color localization, then fewer network passes. Do not select individual colors, layouts, thresholds or weights using test scores.",
+  "report": "Show selected/legacy/shared per task, true red localization, clear rejection, accepted P90 error, hidden false reports, and generalization to strong perturbations. Report paired whole-layout 95% differences on a new 180-layout blind suite, and clearly distinguish old known regression cases."
+}

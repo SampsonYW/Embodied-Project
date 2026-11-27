@@ -1,0 +1,8 @@
+{
+  "manifest_sha256": "003f39281eff3dfcdd5c55bc67a8d726a7f62cc1df7432f20afcc4e25e6bdced",
+  "selected": {
+    "lift": "transfer",
+    "stack": "mean3",
+    "sort": "historical"
+  }
+}

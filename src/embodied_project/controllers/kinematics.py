@@ -36,11 +36,16 @@ class ArmKinematics:
         return pose
 
     def grasp(self, xyz, heading, opening, seed, tool_point):
+        return self.grasp_face(xyz, heading, opening, seed, tool_point, quarter_turn=0)
+
+    def grasp_face(self, xyz, heading, opening, seed, tool_point, *, quarter_turn):
         # Preserve a downward approach if reachable. Near the wrist limit a
         # slightly inclined approach can realize the same grasp point.
+        if quarter_turn not in (-1, 0, 1):
+            raise ValueError("Expected the default square face or one adjacent face")
         shoulder = (self.base @ self.origins[0])[:3, 3]
         radial = np.arctan2(xyz[1] - shoulder[1], xyz[0] - shoulder[0])
-        heading += round((radial - heading) / (np.pi / 2)) * (np.pi / 2)
+        heading += (round((radial - heading) / (np.pi / 2)) + quarter_turn) * (np.pi / 2)
         for incline in (0, -5, -10, -15, -20, -25, -30, 5, 10):
             pitch = np.deg2rad(90 + incline)
 

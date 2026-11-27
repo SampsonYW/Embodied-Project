@@ -90,7 +90,9 @@ def configure_suite(config, *, root=PROJECT_ROOT, default_noise_std_rad=DEFAULT_
     registry = policies(root)
     tasks = set()
     for job in jobs:
-        _keys(job, {"task", "controller", "parameters", "recording", "seeds", "grid", "cases", "max_steps"})
+        _keys(job, {"task", "controller", "parameters", "recording", "seeds", "grid", "cases", "max_steps", "actuation_group"})
+        if "actuation_group" in job and (not isinstance(job["actuation_group"], str) or not job["actuation_group"].strip()):
+            raise ValueError("A shared actuator-noise group must be a nonempty string")
         task = job.get("task")
         if task not in TASKS or task in tasks:
             raise ValueError(f"Unknown or duplicate job task: {task}")

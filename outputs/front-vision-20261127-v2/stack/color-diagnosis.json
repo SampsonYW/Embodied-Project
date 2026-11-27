@@ -1,0 +1,378 @@
+{
+  "red": {
+    "threshold": 0.9994928240776062,
+    "hidden_limit": 0.9994928240776062,
+    "partial_limit": 0.9800294637680054,
+    "max_hidden": {
+      "frame": {
+        "kind": "paired-occlusion",
+        "source": "prop_capsule",
+        "stage": -5,
+        "seed": 90012009,
+        "step": 14,
+        "area": [
+          0.0,
+          55.52000045776367
+        ],
+        "group": [
+          "hidden",
+          "clear"
+        ]
+      },
+      "score": 0.9994927644729614
+    },
+    "counterfactuals": {
+      "0.5": {
+        "hidden": {
+          "accepted": 2,
+          "frames": 245,
+          "scene_rate": 0.009259259259259259
+        },
+        "partial": {
+          "accepted": 11,
+          "frames": 113,
+          "scene_rate": 0.10851122058018609
+        },
+        "clear": {
+          "accepted": 1584,
+          "frames": 1594,
+          "scene_rate": 0.9924707432380068
+        }
+      },
+      "green_threshold": {
+        "hidden": {
+          "accepted": 2,
+          "frames": 245,
+          "scene_rate": 0.009259259259259259
+        },
+        "partial": {
+          "accepted": 9,
+          "frames": 113,
+          "scene_rate": 0.08552271483305965
+        },
+        "clear": {
+          "accepted": 1582,
+          "frames": 1594,
+          "scene_rate": 0.9913692106709568
+        }
+      },
+      "released": {
+        "hidden": {
+          "accepted": 0,
+          "frames": 245,
+          "scene_rate": 0.0
+        },
+        "partial": {
+          "accepted": 1,
+          "frames": 113,
+          "scene_rate": 0.034482758620689655
+        },
+        "clear": {
+          "accepted": 1399,
+          "frames": 1594,
+          "scene_rate": 0.8814491979686205
+        }
+      }
+    },
+    "clear_rejected_by_source_stage": [
+      {
+        "source_phase": "robot/phase-5",
+        "rejected": 43,
+        "clear": 252
+      },
+      {
+        "source_phase": "nominal/phase2",
+        "rejected": 25,
+        "clear": 98
+      },
+      {
+        "source_phase": "nominal/phase1",
+        "rejected": 23,
+        "clear": 98
+      },
+      {
+        "source_phase": "guided/phase2",
+        "rejected": 19,
+        "clear": 98
+      },
+      {
+        "source_phase": "prop/phase-5",
+        "rejected": 16,
+        "clear": 164
+      },
+      {
+        "source_phase": "nominal/phase0",
+        "rejected": 10,
+        "clear": 42
+      },
+      {
+        "source_phase": "nominal/phase3",
+        "rejected": 10,
+        "clear": 56
+      },
+      {
+        "source_phase": "nominal/phase6",
+        "rejected": 9,
+        "clear": 70
+      },
+      {
+        "source_phase": "guided/phase1",
+        "rejected": 8,
+        "clear": 98
+      },
+      {
+        "source_phase": "guided/phase5",
+        "rejected": 8,
+        "clear": 96
+      },
+      {
+        "source_phase": "nominal/phase5",
+        "rejected": 6,
+        "clear": 110
+      },
+      {
+        "source_phase": "guided/phase3",
+        "rejected": 4,
+        "clear": 56
+      },
+      {
+        "source_phase": "nominal/phase-1",
+        "rejected": 3,
+        "clear": 15
+      },
+      {
+        "source_phase": "nominal/phase4",
+        "rejected": 3,
+        "clear": 55
+      },
+      {
+        "source_phase": "nominal/phase9",
+        "rejected": 2,
+        "clear": 15
+      },
+      {
+        "source_phase": "guided/phase0",
+        "rejected": 2,
+        "clear": 42
+      },
+      {
+        "source_phase": "guided/phase6",
+        "rejected": 2,
+        "clear": 52
+      },
+      {
+        "source_phase": "guided/phase-1",
+        "rejected": 1,
+        "clear": 15
+      },
+      {
+        "source_phase": "guided/phase4",
+        "rejected": 1,
+        "clear": 55
+      },
+      {
+        "source_phase": "guided/phase9",
+        "rejected": 0,
+        "clear": 11
+      },
+      {
+        "source_phase": "reference/phase-5",
+        "rejected": 0,
+        "clear": 48
+      },
+      {
+        "source_phase": "revealed/phase-5",
+        "rejected": 0,
+        "clear": 48
+      }
+    ]
+  },
+  "green": {
+    "threshold": 0.6890660524368286,
+    "hidden_limit": 0.39627373218536377,
+    "partial_limit": 0.6890660524368286,
+    "max_hidden": {
+      "frame": {
+        "kind": "paired-occlusion",
+        "source": "prop_box",
+        "stage": -5,
+        "seed": 90012001,
+        "step": 13,
+        "area": [
+          76.75999450683594,
+          0.0
+        ],
+        "group": [
+          "clear",
+          "hidden"
+        ]
+      },
+      "score": 0.3962737023830414
+    },
+    "counterfactuals": {
+      "0.5": {
+        "hidden": {
+          "accepted": 0,
+          "frames": 242,
+          "scene_rate": 0.0
+        },
+        "partial": {
+          "accepted": 16,
+          "frames": 174,
+          "scene_rate": 0.061904761904761914
+        },
+        "clear": {
+          "accepted": 1492,
+          "frames": 1536,
+          "scene_rate": 0.9719243130490951
+        }
+      },
+      "green_threshold": {
+        "hidden": {
+          "accepted": 0,
+          "frames": 242,
+          "scene_rate": 0.0
+        },
+        "partial": {
+          "accepted": 13,
+          "frames": 174,
+          "scene_rate": 0.049206349206349205
+        },
+        "clear": {
+          "accepted": 1486,
+          "frames": 1536,
+          "scene_rate": 0.967822094610989
+        }
+      },
+      "released": {
+        "hidden": {
+          "accepted": 0,
+          "frames": 242,
+          "scene_rate": 0.0
+        },
+        "partial": {
+          "accepted": 13,
+          "frames": 174,
+          "scene_rate": 0.049206349206349205
+        },
+        "clear": {
+          "accepted": 1486,
+          "frames": 1536,
+          "scene_rate": 0.967822094610989
+        }
+      }
+    },
+    "clear_rejected_by_source_stage": [
+      {
+        "source_phase": "robot/phase-5",
+        "rejected": 14,
+        "clear": 221
+      },
+      {
+        "source_phase": "nominal/phase6",
+        "rejected": 8,
+        "clear": 67
+      },
+      {
+        "source_phase": "guided/phase6",
+        "rejected": 6,
+        "clear": 69
+      },
+      {
+        "source_phase": "prop/phase-5",
+        "rejected": 6,
+        "clear": 187
+      },
+      {
+        "source_phase": "nominal/phase5",
+        "rejected": 4,
+        "clear": 108
+      },
+      {
+        "source_phase": "guided/phase5",
+        "rejected": 4,
+        "clear": 110
+      },
+      {
+        "source_phase": "nominal/phase3",
+        "rejected": 2,
+        "clear": 47
+      },
+      {
+        "source_phase": "nominal/phase1",
+        "rejected": 1,
+        "clear": 80
+      },
+      {
+        "source_phase": "nominal/phase4",
+        "rejected": 1,
+        "clear": 54
+      },
+      {
+        "source_phase": "nominal/phase9",
+        "rejected": 1,
+        "clear": 14
+      },
+      {
+        "source_phase": "guided/phase0",
+        "rejected": 1,
+        "clear": 38
+      },
+      {
+        "source_phase": "guided/phase1",
+        "rejected": 1,
+        "clear": 91
+      },
+      {
+        "source_phase": "guided/phase9",
+        "rejected": 1,
+        "clear": 15
+      },
+      {
+        "source_phase": "nominal/phase-1",
+        "rejected": 0,
+        "clear": 15
+      },
+      {
+        "source_phase": "nominal/phase0",
+        "rejected": 0,
+        "clear": 40
+      },
+      {
+        "source_phase": "nominal/phase2",
+        "rejected": 0,
+        "clear": 75
+      },
+      {
+        "source_phase": "guided/phase-1",
+        "rejected": 0,
+        "clear": 15
+      },
+      {
+        "source_phase": "guided/phase2",
+        "rejected": 0,
+        "clear": 91
+      },
+      {
+        "source_phase": "guided/phase3",
+        "rejected": 0,
+        "clear": 50
+      },
+      {
+        "source_phase": "guided/phase4",
+        "rejected": 0,
+        "clear": 53
+      },
+      {
+        "source_phase": "reference/phase-5",
+        "rejected": 0,
+        "clear": 48
+      },
+      {
+        "source_phase": "revealed/phase-5",
+        "rejected": 0,
+        "clear": 48
+      }
+    ]
+  }
+}

@@ -101,3 +101,19 @@ def test_sac_bootstraps_at_time_limit_and_replay_keeps_episode_history():
         buffer.add(Transition(window, window, state, state, state, 0., False))
     windows, following, *_ = buffer.sample(np.random.default_rng(1), 2, "cpu")
     assert (windows[0] == 9).all() and (following[0] == 9).all()
+
+
+def test_sac_enables_recurrent_training_and_keeps_replayed_features_frozen():
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    from embodied_project.strategies.multiview.contract import Contract
+    from embodied_project.strategies.multiview.model import Actor
+    from embodied_project.strategies.multiview.sac import Learner
+
+    actor = Actor(Contract.nominal("lift")).eval()
+    recipe, _ = configure({"trainer": "multiview_sac", "task": "lift"})
+    Learner(actor, state_size=3, options=recipe["parameters"])
+
+    assert actor.memory.training
+    assert not actor.backbone.training
+    assert all(not param.requires_grad for param in actor.backbone.parameters())

@@ -108,6 +108,16 @@ def test_sharded_episode_alignment_and_train_only_statistics(tmp_path):
     root = tmp_path / "lift"
     write_recordings(root, "lift")
     dataset = EaiDataset(root, task="lift")
+    cameras = dataset.layout.cameras
+    reference = dict(dataset.synchronized_frames(1, cameras))
+    for indices in ([0, 2], [1, 2]):
+        selected = list(dataset.synchronized_frames_at(1, cameras, indices))
+        assert [idx for idx, _ in selected] == indices
+        for idx, frames in selected:
+            for camera in cameras:
+                np.testing.assert_array_equal(frames[camera], reference[idx][camera])
+    with pytest.raises(ValueError, match="increasing"):
+        list(dataset.synchronized_frames_at(1, cameras, [1, 0]))
     split = split_episodes(dataset.episodes)
     assert sorted(i for group in split.values() for i in group) == [0, 1, 2]
     assert split == split_episodes([2, 0, 1])

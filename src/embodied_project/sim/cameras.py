@@ -105,7 +105,11 @@ def read_rgb(camera: RenderCameraComponent, sensor_map: np.ndarray | None = None
 
     camera.take_picture()
     rgba = camera.get_picture("Color")
-    rgb = np.clip(rgba[..., :3] * 255.0, 0.0, 255.0).astype(np.uint8)
+    # Keep the native RGBA buffer contiguous through scaling. Removing alpha first leaves
+    # a strided float view. Drop it after the same clipping and truncation instead.
+    scaled = rgba * 255.0
+    scaled.clip(0.0, 255.0, out=scaled)
+    rgb = cv2.cvtColor(scaled.astype(np.uint8), cv2.COLOR_RGBA2RGB)
     if sensor_map is not None:
         return cv2.remap(rgb, sensor_map, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     return np.ascontiguousarray(rgb)
