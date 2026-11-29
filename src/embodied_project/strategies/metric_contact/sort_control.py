@@ -1,13 +1,14 @@
-"""Gate Sort transport on a confirmed pickup by the active arm."""
+"""Gate transport on visual evidence that the cube rose with the active wrist."""
 
 from .sort_grasp import SortGraspCheck
 
 
-class SortPickup:
+class PickupGuard:
     horizon = 400
     grace = 4
 
-    def __init__(self):
+    def __init__(self, task="sort"):
+        self.task = task
         self.reset()
 
     def reset(self):
@@ -29,7 +30,8 @@ class SortPickup:
             return False
         arm, _, tick, duration = phase
         if arm not in self.checks:
-            self.checks[arm] = SortGraspCheck(arm)
+            target = getattr(planner, "grasp_target_xy", None) if getattr(planner, "guarded_stages", False) else None
+            self.checks[arm] = SortGraspCheck(arm) if target is None else SortGraspCheck(arm, pick_xy=target)
         check = self.checks[arm]
         log = self.report.setdefault(arm, {"retries": 0, "attempts": []})
         verdict = check.observe(sensor, obs, tick + self.wait, duration)
@@ -39,7 +41,11 @@ class SortPickup:
             self.wait += 1
             return True
         if verdict == "miss" or (last and verdict != "carried"):
-            branch = planner.handle_grasp_miss(arm, remaining_steps=self.horizon - self.clock + 1)
+            remaining = max(0, self.horizon - self.clock + 1)
+            if self.task == "stack":
+                branch = planner.handle_grasp_miss(arm, remaining, uncertain=verdict != "miss")
+            else:
+                branch = planner.handle_grasp_miss(arm, remaining_steps=remaining)
             log["attempts"].append(dict(step=self.clock, lift_tick=tick, verdict=verdict, next=branch))
             self.wait = 0
             self.checks.pop(arm)
@@ -51,3 +57,6 @@ class SortPickup:
             self.checks.pop(arm)
             self.wait = 0
         return False
+
+
+SortPickup = PickupGuard

@@ -1,5 +1,6 @@
 # Keep model fingerprints byte-identical on every platform.
 configs/policies/*.json -text
+configs/perception/control/*.json -text
 outputs/training/**/residual.json -text
 outputs/training/**/candidate.json -text
 outputs/training/**/*.npz binary
@@ -9,3 +10,6 @@ outputs/pretrained/*.onnx filter=lfs diff=lfs merge=lfs -text
 outputs/evaluation/**/trajectories/*.npz binary
 outputs/front-*/**/*.json -text
 outputs/metric-three-*/**/*.json -text
+# Frozen source, manifests and episode receipts are verified by their original byte hashes.
+outputs/end-to-end-20261129/final/** -text
+outputs/evaluation/course-release-*/** -text

@@ -21,11 +21,13 @@ from embodied_project.strategies.neural_contact import sac as common
 from embodied_project.strategies.metric_contact import feedback as stage_control
 from embodied_project.workspace import PROJECT_ROOT, write_json
 from . import policy, sampler
+from .supervision import action_loss, layout_weights
 
 
 SOURCE_KEYS = ("prefix","prefix_sha256","vision","vision_sha256","alignment","alignment_sha256")
 FINGERPRINT_KEYS = ("prefix_sha256","vision_sha256","alignment_sha256")
 GAMMA = .997
+DEMO_OBJECTIVE = "placement_imitation_motion_and_release_v1"
 
 
 class Replay(common.Replay):
@@ -48,7 +50,7 @@ class Learner:
         self.alpha_opt = torch.optim.Adam([self.log_alpha],lr=lr)
         self.tau, self.bc_weight = tau, bc_weight
 
-    def update(self,batch,demo):
+    def update(self,batch,demo, *, demo_positive=None):
         window,action,reward,following,discount = batch
         alpha = self.log_alpha.exp().detach()
         with torch.no_grad():
@@ -64,7 +66,13 @@ class Learner:
         sampled,logp = self.actor.sample(window)
         q_value = torch.minimum(*self.q(window.flatten(1),sampled))
         actor_loss = (alpha*logp-q_value).mean()
-        bc_loss = F.smooth_l1_loss(self.actor(demo[0]),demo[1]) if demo is not None else window.new_zeros(())
+        bc_loss = window.new_zeros(())
+        if demo is not None:
+            if demo_positive is None:
+                # Continue checkpoints trained with the original four-coordinate regression.
+                bc_loss = F.smooth_l1_loss(self.actor(demo[0]),demo[1])
+            else:
+                bc_loss = action_loss(self.actor, demo[0], demo[1], demo_positive)
         self.actor_opt.zero_grad(set_to_none=True)
         (actor_loss+self.bc_weight*bc_loss).backward()
         actor_grad = nn.utils.clip_grad_norm_(self.actor.parameters(),10.,error_if_nonfinite=True)
@@ -96,6 +104,8 @@ def excluded_layouts(root, source, meta, extra=()):
 
     receipt = source.parent/"protocol.json"
     bc_protocol = read(receipt)
+    if meta.get("supervision_protocol_sha256") is not None and digest(receipt) != meta["supervision_protocol_sha256"]:
+        raise ValueError("Placement BC differs from its pinned supervision protocol")
     if (any(bc_protocol.get(k) != meta.get(k) for k in FINGERPRINT_KEYS)
             or "training_seeds" not in bc_protocol or "validation_seeds" not in bc_protocol):
         raise ValueError("Placement BC protocol does not describe the frozen sources and layouts")
@@ -135,7 +145,7 @@ def excluded_layouts(root, source, meta, extra=()):
     return explicit,domains,receipts
 
 
-def demonstrations(path, meta, device, physical):
+def demonstrations(path, meta, device, physical, *, match_imitation=False):
     if physical["features_sha256"] != digest(path):
         raise ValueError("The SAC demonstration anchor differs from the BC training cache")
     with np.load(path,allow_pickle=False) as data:
@@ -156,7 +166,14 @@ def demonstrations(path, meta, device, physical):
                 or not np.isfinite(x).all() or not np.isfinite(y).all() or np.max(np.abs(y))>1.00001
                 or np.any(np.linalg.norm(y[:,:3],axis=1)>1.00001)):
             raise ValueError("Invalid or cross-split four-component Stack demonstrations")
-        return torch.as_tensor(x,dtype=torch.float32,device=device),torch.as_tensor(y,dtype=torch.float32,device=device)
+        tensors = (torch.as_tensor(x,dtype=torch.float32,device=device),torch.as_tensor(y,dtype=torch.float32,device=device))
+        if not match_imitation:
+            return tensors
+        weights = layout_weights(ids)
+        positive = float(weights[y[:, 3] > 0].sum())
+        if not 0 < positive < 1:
+            raise ValueError("Placement demonstrations must contain both hold and release votes")
+        return (*tensors, torch.as_tensor(weights, dtype=torch.float32, device=device), positive)
 
 
 def train(args):
@@ -209,7 +226,17 @@ def train(args):
         if path is not None:
             source[name] = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
     meta.update(source)
-    demos = demonstrations(args.data,meta,device,read(bc.parent/"protocol.json")) if args.bc_weight else None
+    requested_objective = getattr(args, "match_imitation", False)
+    if args.resume_training_state:
+        match_imitation = receipt["contract"].get("demo_objective") == DEMO_OBJECTIVE
+        if requested_objective and not match_imitation:
+            raise ValueError("Changing the demonstration objective requires a fresh trial from BC")
+    else:
+        match_imitation = requested_objective
+    if match_imitation and not args.bc_weight:
+        raise ValueError("The imitation objective requires a nonzero demonstration weight")
+    demos = demonstrations(args.data,meta,device,read(bc.parent/"protocol.json"),
+                           match_imitation=match_imitation) if args.bc_weight else None
     replay = Replay(args.replay_capacity)
     learner = Learner(actor,args.learning_rate,args.tau,args.initial_alpha,args.bc_weight)
     generators = {name:np.random.default_rng(s) for name,s in zip(
@@ -223,6 +250,8 @@ def train(args):
         bc_protocol_sha256=digest(bc.parent/"protocol.json"),demo_cache_sha256=digest(args.data) if demos else None,
         reward="official_stack_success_plus_potential_difference_xy15mm_surfacegap10mm_v1",
         course_time_limit="absorbing; last placement action spans all scripted release/hold steps")
+    if match_imitation:
+        contract["demo_objective"] = DEMO_OBJECTIVE
     if active:
         contract.update(controls)
     prior = dict.fromkeys(common.COUNTERS,0)
@@ -271,9 +300,12 @@ def train(args):
             batch = replay.sample(rng,args.batch_size,device)
             demo = None
             if demos is not None:
-                ids = torch.randint(len(demos[0]),(args.batch_size,),device=device)
+                if match_imitation:
+                    ids = torch.multinomial(demos[2], args.batch_size, replacement=True)
+                else:
+                    ids = torch.randint(len(demos[0]),(args.batch_size,),device=device)
                 demo = demos[0][ids],demos[1][ids]
-            losses = learner.update(batch,demo)
+            losses = learner.update(batch,demo,demo_positive=demos[3] if match_imitation else None)
             local["optimizer_updates"] += 1
             credit -= 1
 
@@ -352,6 +384,8 @@ def main(argv=None):
     p.add_argument("--gamma",type=float,default=GAMMA)
     p.add_argument("--shaping-weight",type=float,default=.5)
     p.add_argument("--bc-weight",type=float,default=0.)
+    p.add_argument("--match-imitation", action="store_true",
+                   help="Use the experimental layout-balanced BC motion loss and hold/release classification")
     p.add_argument("--checkpoint-interval",type=float,default=300.)
     p.add_argument("--stop-file",type=Path)
     p.add_argument("--resume-training-state",type=Path)

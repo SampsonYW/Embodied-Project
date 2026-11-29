@@ -105,6 +105,16 @@ def rgb_views(cameras, images):
     return np.stack(views)
 
 
+def rgb_batch(images):
+    """Convert a batch of raw HWC exposures to the same uint8 BCHW input as rgb_views."""
+    batch = np.asarray(images)
+    if batch.ndim != 4 or batch.shape[-1] != 3 or batch.dtype != np.uint8 or not len(batch):
+        raise ValueError("Expected one or more uint8 HWC RGB images of the same size")
+    if tuple(batch.shape[1:3]) == IMAGE_HW:
+        return np.ascontiguousarray(batch.transpose(0, 3, 1, 2))
+    return np.stack([rgb_views(("view",), {"view": frame})[0] for frame in batch])
+
+
 def history_window(items, length):
     """Repeat the first available observation at episode start, identically in all stages."""
     recent = tuple(items)[-length:]

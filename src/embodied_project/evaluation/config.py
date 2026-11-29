@@ -1,5 +1,6 @@
 """Validate a batch before starting native rendering or writing results."""
 from copy import deepcopy
+import json
 from pathlib import Path
 import re
 
@@ -7,9 +8,10 @@ import numpy as np
 import yaml
 
 from embodied_project.conventions import DEFAULT_ACTION_NOISE_STD_RAD
+from embodied_project.policy.artifacts import digest
 from embodied_project.tasks import TASKS
 from embodied_project.workspace import PROJECT_ROOT
-from .sampling import check_ranges, materialize
+from .sampling import NATIVE_CAMERA_PROFILES, check_ranges, materialize
 
 
 def _keys(value, allowed):
@@ -30,7 +32,7 @@ def _cases(cases, task, default_noise_std_rad):
     if not cases:
         raise ValueError("Each job needs at least one test condition")
     for case in cases:
-        _keys(case, {"name", "label", "description", "randomization", "mounts", "images", "scene", "robot"})
+        _keys(case, {"name", "label", "description", "randomization", "mounts", "images", "scene", "robot","camera_profile"})
         for key, limit in (("label", 100), ("description", 1000)):
             if key in case and (not isinstance(case[key], str) or not case[key].strip() or len(case[key]) > limit):
                 raise ValueError(f"Invalid condition {key}")
@@ -42,7 +44,15 @@ def _cases(cases, task, default_noise_std_rad):
         names.add(name)
         robot = case.setdefault("robot", {})
         _keys(robot, {"initial_qpos_rad", "action_bias_rad", "action_noise_std_rad"})
-        robot.setdefault("action_noise_std_rad", default_noise_std_rad)
+        profile = case.get("camera_profile")
+        if "camera_profile" in case:
+            if not isinstance(profile,str) or profile not in NATIVE_CAMERA_PROFILES or task not in ("lift","stack","sort"):
+                raise ValueError("Unrecognized native course camera profile or task")
+            if any(case.get(k) for k in ("randomization","mounts","images","scene")) or robot.keys()-{"action_noise_std_rad"}:
+                raise ValueError("The native camera profile owns camera draws and requires default course physics")
+            if robot.get("action_noise_std_rad",0.) != 0 or (name=="baseline" and NATIVE_CAMERA_PROFILES[profile]!="normal"):
+                raise ValueError("Native camera profiles use zero actuation noise and a nominal baseline")
+        robot.setdefault("action_noise_std_rad", 0. if profile else default_noise_std_rad)
         if _number(robot.get("action_noise_std_rad", 0)) < 0:
             raise ValueError("action_noise_std_rad must be nonnegative")
         biases = robot.get("action_bias_rad", {})
@@ -77,6 +87,35 @@ def parse_suite(text, *, root=PROJECT_ROOT):
     return configure_suite(yaml.safe_load(text), root=root)
 
 
+def policy_asset_root(job, root, *, verify_assets=True):
+    """Resolve a registered release actor's repository-relative visual, prefix and planner assets."""
+    if "frozen_release" not in job:
+        return root
+    ref = job["frozen_release"]
+    _keys(ref, {"manifest","sha256"})
+    root = Path(root).resolve()
+    if not isinstance(ref.get("manifest"),str) or not isinstance(ref.get("sha256"),str):
+        raise ValueError("Frozen policy release requires a manifest path and SHA-256")
+    manifest = (root/ref["manifest"]).resolve()
+    if not manifest.is_relative_to(root/"outputs") or manifest.parts[-2:] != ("release","deployment.json") or digest(manifest)!=ref["sha256"]:
+        raise ValueError("Frozen policy release manifest location or SHA-256 differs")
+    data = json.loads(manifest.read_bytes())
+    if data.get("format") != "three_task_course_release_v1" or job["task"] not in data.get("selected",{}):
+        raise ValueError("Unknown release or unregistered task")
+    item, options = data["selected"][job["task"]],job.get("parameters",{})
+    runtime = manifest.parent/"runtime"
+    if (job["controller"]!=item["controller"] or options.get("artifact")!=item["actor"] or options.get("sha256")!=item["sha256"]
+            or options.get("feedback",{})!=item["controls"].get("feedback",{}) or
+            options.get("retry_monitor_sha256")!=item["controls"].get("retry_monitor_sha256") or "bundle" in options):
+        raise ValueError("Frozen policy parameters differ from the published deployment")
+    if verify_assets:
+        for relative,checksum in {**item["assets"],item["actor"]:item["sha256"]}.items():
+            path = (runtime/relative).resolve()
+            if not path.is_relative_to(runtime) or digest(path)!=checksum:
+                raise ValueError("Frozen policy asset identity differs from the deployment")
+    return runtime
+
+
 def configure_suite(config, *, root=PROJECT_ROOT, default_noise_std_rad=DEFAULT_ACTION_NOISE_STD_RAD,
                     default_recording="trajectory"):
     """Resolve a submission into a fresh, validated configuration snapshot."""
@@ -90,7 +129,7 @@ def configure_suite(config, *, root=PROJECT_ROOT, default_noise_std_rad=DEFAULT_
     registry = policies(root)
     tasks = set()
     for job in jobs:
-        _keys(job, {"task", "controller", "parameters", "recording", "seeds", "grid", "cases", "max_steps", "actuation_group"})
+        _keys(job, {"task", "controller", "parameters", "recording", "seeds", "grid", "cases", "max_steps", "actuation_group","frozen_release"})
         if "actuation_group" in job and (not isinstance(job["actuation_group"], str) or not job["actuation_group"].strip()):
             raise ValueError("A shared actuator-noise group must be a nonempty string")
         task = job.get("task")
@@ -98,12 +137,14 @@ def configure_suite(config, *, root=PROJECT_ROOT, default_noise_std_rad=DEFAULT_
             raise ValueError(f"Unknown or duplicate job task: {task}")
         tasks.add(task)
         ident = job.get("controller")
-        if ident not in registry:
-            raise ValueError(f"{task}: policy {ident!r} is unavailable")
         options = job.get("parameters", {})
         if not isinstance(options, dict):
             raise ValueError("Policy parameters must be a mapping")
-        job["parameters"] = registry[ident].configure(task, options, root)
+        policy_root = policy_asset_root(job,root)
+        current = policies(policy_root) if "frozen_release" in job else registry
+        if ident not in current:
+            raise ValueError(f"{task}: policy {ident!r} is unavailable")
+        job["parameters"] = current[ident].configure(task, options, policy_root)
         if job.setdefault("recording", default_recording) not in ("trajectory", "full"):
             raise ValueError("每个评测回合都保存位姿。recording 可选 trajectory（位姿回放）或 full（加录相机原帧）。")
         seeds, grid = job.get("seeds"), job.setdefault("grid", [1, 1])
@@ -117,6 +158,8 @@ def configure_suite(config, *, root=PROJECT_ROOT, default_noise_std_rad=DEFAULT_
         if not isinstance(job.get("cases"), list):
             raise ValueError("Provide a list of cases")
         _cases(job["cases"], task, default_noise_std_rad)
+        if any("camera_profile" in case for case in job["cases"]) and (grid != [1,1] or "max_steps" in job):
+            raise ValueError("A native course camera profile requires the full default layout and course horizon")
     return cfg
 
 

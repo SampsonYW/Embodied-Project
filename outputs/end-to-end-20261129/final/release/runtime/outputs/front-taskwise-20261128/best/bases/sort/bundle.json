@@ -1,0 +1,25 @@
+{
+  "format": "metric_contact_vision_bundle_v1",
+  "task": "sort",
+  "schema": {
+    "front": "RGB uint8 HWC to cube center XY in world/table metres",
+    "wrist": "active wrist RGB uint8 HWC and six measured joint radians",
+    "relative": "cube center minus midpoint of two finger pads, in fixed gripper_link axes, metres",
+    "visible": "probability that the object is visible in this wrist view",
+    "image_hw": [
+      96,
+      128
+    ],
+    "head_colors": "native detector classes on unmodified input RGB"
+  },
+  "checkpoint": {
+    "format": "metric_contact_task_vision_v1",
+    "relative_to": "bundle",
+    "path": "best.pt",
+    "sha256": "357b536cefe695c70d44dd7aa78a6f08a7ae9a349c0ba713301bb8744fbe96f1"
+  },
+  "outline_detector": {
+    "source": "embedded_in_model",
+    "sha256": "961e387aa73cba6d20264f10c7b33c1740f950e05ae8b0c73608121bfd7433fe"
+  }
+}

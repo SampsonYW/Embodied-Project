@@ -6,12 +6,14 @@ from embodied_project.workspace import write_json
 
 
 def create_manifest(directory, kind, config, *, title="", workers=1, selection=None, parent=None, planned=None,
-                    training_runs=None):
+                    training_runs=None, provenance=None):
     data = {"format": 1, "kind": kind, "config": config, "title": title or directory.name,
             "created_at": datetime.now(timezone.utc).isoformat(), "workers": workers,
             "selection": selection or {}, "parent": parent, "planned": planned}
     if training_runs:
         data["training_runs"] = training_runs
+    if provenance is not None:
+        data["provenance"] = provenance
     write_json(directory / "run.json", data)
     return data
 

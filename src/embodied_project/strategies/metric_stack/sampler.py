@@ -25,7 +25,7 @@ RIGHT = ARM_INDEX["right"]
 
 def prefix_feedback(feedback):
     active = stage_control.settings("stack",feedback,precision=True)
-    return {k:v for k,v in active.items() if k in ("adaptive_hover","verify_grasp")}
+    return {k:v for k,v in active.items() if k in ("adaptive_hover","guarded_stages","verify_grasp")}
 
 
 def original_policy(fine, root, feedback, retry_monitor_sha256=None):
@@ -51,7 +51,7 @@ def alignment_potential(xy, gap):
 class StackSampler(AuditSampler):
     """Reuse the original metric sampler's paired resets, camera processing and actuator process."""
 
-    def __init__(self, root, meta, device, gamma, noise, shaping_weight, stop_file):
+    def __init__(self, root, meta, device, gamma, noise, shaping_weight, stop_file, *, observation_only=False):
         import sapien
 
         torch.set_num_threads(1)
@@ -63,7 +63,8 @@ class StackSampler(AuditSampler):
         self._original = None
         self.policy = policy.build_policy(root, self.actor, meta, device=device)
         self.contract = Contract.nominal(self.task)
-        self.env = make_environment(self.task,cameras=True,on_demand=True,reserve_rotation=True)
+        self.observation_only = observation_only
+        self.env = make_environment(self.task,cameras=True,on_demand=True,reserve_rotation=not observation_only)
         sim = self.env.unwrapped
         self.mounts = {name:cam.local_pose for name,cam in sim.cameras.items()}
         self.physics = []
@@ -77,7 +78,7 @@ class StackSampler(AuditSampler):
         self.version = None
 
     @torch.inference_mode()
-    def collect(self, job, *, audit=False, original=False):
+    def collect(self, job, *, audit=False, original=False, action_sampler=None):
         version, weights, seed, action_seed, deadline, stochastic = job
         def interrupted():
             return monotonic() >= deadline or (self.stop_file is not None and self.stop_file.is_file())
@@ -87,6 +88,8 @@ class StackSampler(AuditSampler):
             return partial(0,0)
         if original and (stochastic or not audit):
             raise ValueError("Original complete prefix control is a deterministic evaluation baseline")
+        if action_sampler is not None and not stochastic:
+            raise ValueError("A custom action sampler requires a stochastic rollout")
         if not original and self.version != version:
             self.actor.load_state_dict({k:torch.from_numpy(v) for k,v in weights.items()})
             self.version = version
@@ -111,6 +114,7 @@ class StackSampler(AuditSampler):
             if steps % 8 == 0 and interrupted():
                 return partial(steps,decisions)
             phase = active.planner.motion_phase if original or self.policy.mode == "prefix" else None
+            previous_retries = getattr(active.planner, "grasp_retries", 0)
             if original:
                 obs = camera_reading(self,state,case,active.required_cameras)
                 decision = None
@@ -128,7 +132,10 @@ class StackSampler(AuditSampler):
                 if self.policy.control_exhausted:
                     raise ValueError("Placement returned a neural decision after entering scripted release")
                 window = torch.as_tensor(decision.window,device=self.device,dtype=torch.float32).unsqueeze(0)
-                selected = self.actor.sample(window)[0] if stochastic else self.actor(window)
+                if action_sampler is not None:
+                    selected = action_sampler(self.actor, window)
+                else:
+                    selected = self.actor.sample(window)[0] if stochastic else self.actor(window)
                 action = selected[0].cpu().numpy()
                 command = self.policy.act(obs,action=action)
                 executed = np.asarray(self.policy.last_action,dtype=np.float32)
@@ -142,11 +149,15 @@ class StackSampler(AuditSampler):
                 command = active(obs) if original else self.policy.act(obs)
                 if audit and placement_handoff is None:
                     prefix["commands"].append(np.array(command[RIGHT],copy=True))
+            if getattr(active.planner, "grasp_retries", 0) != previous_retries:
+                phase = None
+                lift_handoff, streak = None, 0
             state, reward, done, limit, metrics = physics.step(command)
             steps += 1
             xy,gap,bottom = placement_geometry(sim)
             following = alignment_potential(xy,gap)
-            end = bool(done or limit)
+            failure = active.diagnostics.get("control_failure")
+            end = bool(done or limit or failure)
             step_reward = shaped_reward(reward,potential,following,self.gamma,end,self.shaping_weight)
             dec.step(step_reward)
             total_reward += step_reward
@@ -170,7 +181,7 @@ class StackSampler(AuditSampler):
                     raise ValueError("The final local decision did not span the complete scripted tail")
                 row = dict(seed=seed,strength=(0.,.55,1.)[seed%3],actuator_seed=case.actuator_seed,action_seed=action_seed,
                     actor_version=version,stochastic=stochastic,steps=steps,decisions=decisions,partial=False,
-                    success=bool(metrics["success"]),terminated=bool(done),course_timeout=bool(limit),lift_handoff=lift_handoff,
+                    success=bool(metrics["success"]),terminated=bool(done or failure),course_timeout=bool(limit),lift_handoff=lift_handoff,
                     peak_two_pad_lift_streak=peak_two_pad_streak,placement_handoff=placement_handoff,
                     first_refinement=None if original else placement_handoff,last_decision_step=last_action,
                     original_phase6=original,original_neural_actions=active.diagnostics.get("neural_actions") if original else None,
@@ -183,7 +194,8 @@ class StackSampler(AuditSampler):
                     final_bootstrap=final[-2] if final else None,
                     course_reward_credit_to_last_action=float(self.gamma**(final[-1]-1)*reward) if final else None,
                     rejection=active.diagnostics.get("rejection"))
-                enabled = prefix_feedback(self.feedback) if original else self.feedback
+                feedback = getattr(self, "feedback", None)
+                enabled = prefix_feedback(feedback) if original else feedback
                 if enabled:
                     row["stage_feedback"] = stage_control.diagnostics(active)
                 if audit:

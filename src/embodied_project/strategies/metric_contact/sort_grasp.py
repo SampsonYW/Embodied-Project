@@ -16,14 +16,15 @@ FORMAT="sort_rgb_grasp_check_v1"
 
 
 def read(sensor,obs,arm):
-    if sensor.task!="sort" or arm not in COLORS:
-        raise ValueError("Sort grasp verification requires the corresponding per-arm sensor")
+    if arm not in COLORS or not (sensor.task == "sort" or (sensor.task == "stack" and arm == "right")):
+        raise ValueError("Pickup verification requires the matching task and wrist")
     color=COLORS[arm]
     q=np.asarray(obs["joint_position"])[ARM_INDEX[arm]]
     images=obs["images"]
-    front=sensor.encode_views(np.asarray(images["front"])[None])
+    fronts=np.asarray(images["front"])[None]
+    front=sensor.encode_views(fronts)
     wrist=sensor.encode_views(np.asarray(images[arm+"_wrist"])[None])
-    front_xy=sensor.front_encoded(front,(color,))[color][0].cpu().numpy()
+    front_xy=sensor.front_xy_batch(fronts,(color,),encoded=front)[color][0]
     relative,prob=sensor.wrist_encoded(wrist,q[None],arm)[color]
     relative=relative[0].cpu().numpy()
     moment=front.moments[0,sensor.colors.index(color)].float().cpu().numpy()
@@ -43,11 +44,13 @@ def read(sensor,obs,arm):
 
 class SortGraspCheck:
     """Use one instance per pickup. Continue the lift or hold with increasing ticks until resolved."""
-    def __init__(self,arm):
+    def __init__(self,arm, *, pick_xy=None):
         if arm not in COLORS:
             raise ValueError("Unknown Sort arm")
         self.arm=arm
         self.color=COLORS[arm]
+        self.pick_xy = None if pick_xy is None else np.asarray(pick_xy, dtype=float).copy()
+        self.pick_seen_at_close = False
         self.required_cameras=("front",arm+"_wrist")
         self.state="uncertain"
         self.entry_pad=self.entry_cube=self.entry_relative=self.entry_ray=self.entry_front=None
@@ -68,7 +71,8 @@ class SortGraspCheck:
 
     @property
     def diagnostics(self):
-        return dict(format=FORMAT,arm=self.arm,color=self.color,state=self.state,samples=len(self.history),
+        return dict(format=FORMAT if self.pick_xy is None else "anchored_rgb_grasp_check_v2",
+                    arm=self.arm,color=self.color,state=self.state,samples=len(self.history),
                     first_carried_tick=self.first_carried,first_miss_tick=self.first_miss,
                     last=self.history[-1] if self.history else None)
 
@@ -83,7 +87,9 @@ class SortGraspCheck:
         pad,cube,rel,front,ray=(np.asarray(row[k],float) for k in ("pad","cube","relative","front_xy","table_ray_xy"))
         if any(x.shape!=shape for x,shape in ((pad,(3,)),(cube,(3,)),(rel,(3,)),(front,(2,)),(ray,(2,)))):
             raise ValueError("Invalid Sort RGB/encoder reading")
-        finite=np.isfinite(np.r_[pad,cube,rel,front,ray,row["visible"],row["front_peak"],row["front_area"],row["jaw_width_m"]]).all()
+        front_available=np.isfinite(front).all()
+        finite=(front_available or np.isnan(front).all()) and np.isfinite(
+            np.r_[pad,cube,rel,ray,row["visible"],row["front_peak"],row["front_area"],row["jaw_width_m"]]).all()
         if not finite:
             self.carried_votes=self.miss_votes=0
             self.state="uncertain"
@@ -99,12 +105,18 @@ class SortGraspCheck:
             if self.entry_pad is not None and np.linalg.norm(pad-self.entry_pad)<=.008:
                 if self.entry_cube is None and wrist_clear:
                     self.entry_cube,self.entry_relative=cube.copy(),rel.copy()
+                if (self.pick_xy is not None and row["visible"] >= .95 and np.linalg.norm(rel) <= .023
+                        and abs(cube[2] - CUBE_HALF_SIZE_M) <= CUBE_HALF_SIZE_M
+                        and np.linalg.norm(cube[:2] - self.pick_xy) <= .025):
+                    self.pick_seen_at_close = True
                 if self.entry_ray is None and front_clear:
-                    self.entry_ray,self.entry_front=ray.copy(),front.copy()
+                    self.entry_ray=ray.copy()
+                if self.entry_front is None and front_clear and front_available:
+                    self.entry_front=front.copy()
         dpad=pad-self.entry_pad if self.entry_pad is not None else np.zeros(3)
         rise=float(dpad[2])
         dz=float(cube[2]-self.entry_cube[2]) if self.entry_cube is not None else None
-        front_error=float(np.linalg.norm(front-cube[:2])) if wrist_clear else None
+        front_error=float(np.linalg.norm(front-cube[:2])) if wrist_clear and front_available else None
         attached=float(np.linalg.norm(rel-self.entry_relative)) if self.entry_relative is not None and wrist_clear else None
         ray_motion=held_error=None
         if self.entry_ray is not None and front_clear:
@@ -126,10 +138,11 @@ class SortGraspCheck:
         carried=bool(lifted and (steady or (loaded and rise>=.036))
                      and (front_agrees or (front_clear and ray_follows and loaded)))
         # A cube inside correctly closed pads is often hidden in the overhead silhouette.
-        # In that case demand stronger wrist co-motion, a loaded jaw aperture and agreement
-        # with the front metric readout for three frames before permitting transport.
+        # A withheld XY can use the pre-grasp front fix only if the wrist saw that cube
+        # between the pads at table height. A conflicting current front fix still vetoes it.
         close_front=front_error is not None and front_error<=.025
-        occluded_carried=bool(not front_clear and close_front and lifted and row["visible"]>=.95
+        anchored_pick = self.pick_seen_at_close and not front_available
+        occluded_carried=bool(not front_clear and (close_front or anchored_pick) and lifted and row["visible"]>=.95
                               and rise>=.035 and cube[2]>=.052 and dz is not None and .70*rise<=dz<=1.35*rise
                               and attached is not None and attached<=.013 and np.linalg.norm(rel)<=.023
                               and .029<=row["jaw_width_m"]<=.048)
@@ -143,7 +156,7 @@ class SortGraspCheck:
         occluded_miss=bool(not front_clear and close_front and low and row["visible"]>=.95
                            and rise>=.033 and cube[2]<=.028 and pad[2]-cube[2]>=.032
                            and np.linalg.norm(rel)>=.040 and row["jaw_width_m"]<=.030)
-        if self.entry_front is not None and front_clear and row["visible"]<=.02 and rise>=.025:
+        if self.entry_front is not None and front_available and front_clear and row["visible"]<=.02 and rise>=.025:
             # The active color is positively located clear of the jaws in two consecutive front exposures.
             separated=np.linalg.norm(front-pad[:2])>=.060 and np.linalg.norm(self.entry_front-self.entry_pad[:2])>=.060
             missed=missed or bool(separated and on_table and np.linalg.norm(front-self.entry_front)<=.018)
@@ -163,5 +176,6 @@ class SortGraspCheck:
                                  pad_rise_m=rise,cube_z_m=float(cube[2]),cube_rise_m=dz,attachment_change_m=attached,
                                  front_wrist_xy_error_m=front_error,front_table_motion_m=ray_motion,
                                  front_carried_ray_error_m=held_error,jaw_width_m=float(row["jaw_width_m"]),
+                                 anchored_pick=bool(occluded_carried and anchored_pick),
                                  carried_votes=self.carried_votes,miss_votes=self.miss_votes))
         return self.state

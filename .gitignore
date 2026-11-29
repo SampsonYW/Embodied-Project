@@ -7,4 +7,3 @@ __pycache__/
 .ruff_cache/
 # Completed experiment records are selected explicitly for Git.
 outputs/
-/datasets/eai/**/videos/

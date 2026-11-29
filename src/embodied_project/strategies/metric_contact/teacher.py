@@ -13,7 +13,8 @@ from embodied_project.strategies.tabletop.geometry import cell_center, kinematic
 from . import policy
 
 
-METHOD = "pad_midpoint_and_loaded_placement_v1"
+METHOD = "pad_midpoint_and_loaded_placement_two_pad_handoff_v2"
+LEGACY_METHOD = "pad_midpoint_and_loaded_placement_v1"
 PHASES = {"lift": (1, 2), "stack": (1, 2, 5, 6), "sort": (1, 2, 5, 6)}
 # The two effective landmarks specified in LiftEnv._load_task_assets apply to both SO-101s.
 PAD_POINTS = {"gripper_link": np.array([-.009489, .003824, -.100844, 1.]),
@@ -198,7 +199,7 @@ def demonstrated_episode(student, seed, noise, stop):
     student.reset()
     rollout = Rollout(student)
     task = student.task
-    info = trial(task, rollout, seed, noise, stop, on_reset=rollout.expert.bind)
+    info = trial(task, rollout, seed, noise, stop, on_reset=rollout.expert.bind, handoff_pads=2)
     if info is None:
         raise InterruptedError("Physical teacher collection stopped")
     held = set(carried_arms(task, info)) & rollout.expert.certified

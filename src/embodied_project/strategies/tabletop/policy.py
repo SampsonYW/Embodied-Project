@@ -4,10 +4,11 @@ from dataclasses import dataclass
 import numpy as np
 
 from embodied_project.conventions import ARM_INDEX
-from embodied_project.perception.estimators import PoseEstimator
+from embodied_project.perception.estimators import PoseEstimator, PoseUnavailable
 from embodied_project.rig import CUBE_HALF_SIZE_M, LEFT_CELL, LIFT_CELL
 from embodied_project.strategies.metric_contact.gripper_geometry import pad_midpoint_in_gripper
 from .geometry import BASES, cell_center, kinematics, reachable_hover
+from .acquisition import SETTLE_TICKS, TargetAcquisition, clear_of_shared_area
 from .prior import StackPolicy
 
 
@@ -55,6 +56,7 @@ class PickPlacePolicy:
         self.estimator = estimator
         self.fast_handoff = False
         self.adapt_hover = False
+        self.guarded_stages = False
         self.reset()
 
     def reset(self):
@@ -62,6 +64,10 @@ class PickPlacePolicy:
         self.motions = []
         self.finished = False
         self.command = None
+        self.home = self.close_jaw = self.grasp_target_xy = None
+        self.acquisition = TargetAcquisition()
+        self.settle_ticks = 0
+        self.skipped_reason = None
         self.diagnostics = {}
         self._right_home = None
         self._wait_for_home = False
@@ -91,6 +97,8 @@ class PickPlacePolicy:
         return self.arm, self.phase, self.tick, self.motions[self.phase].steps
 
     def retry_grasp(self, arm):
+        self.close_jaw = self.grasp_target_xy = None
+        self.acquisition.finish("new_attempt")
         self._miss_motion = self._short_pick = None
         if arm == "right":
             self._right_home = None
@@ -103,7 +111,7 @@ class PickPlacePolicy:
 
     @property
     def required_cameras(self):
-        return self.estimator.cameras if self.needs_image else ()
+        return self.estimator.cameras if self.needs_image and not self.acquisition.clearing_for_ik else ()
 
     def handle_grasp_miss(self, arm, remaining_steps=None):
         """Apply an external visual miss verdict before the active Sort lift's next command."""
@@ -167,25 +175,37 @@ class PickPlacePolicy:
             if rec.outcome == "retry":
                 self._short_pick = rec.arm
             elif rec.outcome == "skip_arm":
-                self.leg = 1
+                if self.guarded_stages and not clear_of_shared_area("right", measured[row]):
+                    self.finished = True
+                    self.diagnostics["control_failure"] = "right_arm_not_clear"
+                else:
+                    self.leg = 1
+                    self.skipped_reason = "right_grasp_unconfirmed"
             else:
                 self.finished = True
+                if self.guarded_stages:
+                    self.diagnostics["control_failure"] = "grasp_unconfirmed"
         return self.command.copy()
+
+    def _pick_poses(self, observation, color, short_pick):
+        estimate = self.estimator.estimate
+        if short_pick and self.arm == "right" and hasattr(kinematics("right"), "grasp_face"):
+            try:
+                return estimate(observation, ("red", "green"), self.diagnostics)
+            except (ValueError, KeyError):
+                pass  # Neighbor visibility is optional when replanning a right pickup.
+        return estimate(observation, (color,), self.diagnostics)
 
     def _plan(self, observation):
         self.arm = "left" if self.leg else "right"
         color = "green" if self.leg else "red"
         short_pick = self._short_pick == self.arm
-        other = None
-        if short_pick and self.arm == "right" and hasattr(kinematics("right"), "grasp_face"):
-            try:
-                poses = self.estimator.estimate(observation, ("red", "green"), self.diagnostics)
-                pose, other = poses["red"], poses.get("green")
-            except (ValueError, KeyError):
-                pose = self.estimator.estimate(observation, (color,), self.diagnostics)[color]
-        else:
-            pose = self.estimator.estimate(observation, (color,), self.diagnostics)[color]
+        def estimate():
+            return self._pick_poses(observation, color, short_pick)
+        poses = self.acquisition.observe(estimate, (color,)) if self.guarded_stages else estimate()
+        pose, other = poses[color], poses.get("green") if short_pick and self.arm == "right" else None
         source, self.heading = pose.xy_m, pose.yaw_rad
+        self.grasp_target_xy = np.asarray(source).copy()
         base = BASES[self.arm]
         pick = np.r_[source, CUBE_HALF_SIZE_M] + self.residual.offset(source, base, placing=False)
         up = np.array([0., 0., 0.074])
@@ -295,19 +315,29 @@ class PickPlacePolicy:
         measured = observation["joint_position"]
         if self.command is None:
             self.command = np.array(measured, copy=True)
+            self.home = self.command.copy()
         if self.finished:
+            if self.guarded_stages and "control_failure" not in self.diagnostics:
+                self.settle_ticks += 1
+                if self.settle_ticks >= SETTLE_TICKS:
+                    self.diagnostics["control_failure"] = self.skipped_reason or "motion_complete_without_success"
             return self.command.copy()
         if self._miss_motion is not None:
             return self._sort_clear_command(measured)
         if self._wait_for_home:
             self._advance_right_home()
             return self.command.copy()
-        early_view = self._right_home is not None and self.needs_image
+        acquiring = self.needs_image
+        early_view = self._right_home is not None and acquiring
+        solving_approach = False
         try:
-            if self.needs_image:
+            if acquiring:
+                if self.guarded_stages and self.acquisition.clearing_for_ik:
+                    raise PoseUnavailable("Retracting before a fresh IK solve")
                 self._plan(observation)
                 if early_view and self.diagnostics.get("green_heading_fallback", False):
                     raise ValueError("Green silhouette unclear before right arm is parked")
+                solving_approach = True
             move = self.motions[self.phase]
             row = ARM_INDEX[self.arm]
             if self.tick == 0:
@@ -340,6 +370,12 @@ class PickPlacePolicy:
                         self._open_pick_hover[self.arm][-1] = 1.
                     if self.adapt_hover and self.task == "sort" and self.phase in (0, 3, 4):
                         self._last_hover[self.arm] = self.target.copy()
+                if self.guarded_stages:
+                    if self.phase == 0:
+                        self.acquisition.finish("recovered")
+                        self.close_jaw = None
+                    if self.phase == 3 and self.close_jaw is not None:
+                        self.start[5] = self.close_jaw
             self.tick += 1
             if self._short_pick == self.arm and self._retry_quarter_turn and self.phase == 0:
                 fraction = self.tick / move.steps
@@ -365,7 +401,26 @@ class PickPlacePolicy:
                     self.leg += 1
                     self.finished = self.leg >= (2 if self.task == "sort" else 1)
         except ValueError as exc:
-            if self._short_pick == self.arm and self.phase <= 3:
+            if self.guarded_stages and acquiring and not early_view and (isinstance(exc, PoseUnavailable) or solving_approach):
+                self.motions = []
+                row = ARM_INDEX[self.arm]
+                unavailable = isinstance(exc, PoseUnavailable)
+                exhausted = self.acquisition.recover(self.command, measured, row, self.home, self.diagnostics,
+                    self.arm, exc, unreachable=not unavailable)
+                if exhausted:
+                    other_arm = self.task == "sort" and self.arm == "right"
+                    skip = other_arm and clear_of_shared_area(self.arm, measured[row])
+                    self.acquisition.finish("skip_arm" if skip else "end_episode")
+                    self._short_pick = self.close_jaw = None
+                    if skip:
+                        self.leg = 1
+                        self.skipped_reason = "right_target_unavailable" if unavailable else "right_target_unreachable"
+                    else:
+                        self.finished = True
+                        self.diagnostics["control_failure"] = ("right_arm_not_clear" if other_arm else
+                            "target_unavailable" if unavailable else "target_unreachable")
+                return self.command.copy()
+            if self._short_pick == self.arm and self.phase <= 3 and not early_view:
                 outcome = "skip_arm" if self.arm == "right" else "finish"
                 self.diagnostics.setdefault("sort_retry_rejections", []).append(dict(
                     arm=self.arm, step=self._clock, phase=self.phase, reason=str(exc), outcome=outcome))
@@ -382,4 +437,6 @@ class PickPlacePolicy:
             if self.motion_phase:
                 self.diagnostics["rejection_phase"] = dict(arm=self.arm, phase=self.phase, tick=self.tick)
             self.finished = True
+            if self.guarded_stages:
+                self.diagnostics["control_failure"] = "invalid_observation" if acquiring and not solving_approach else "waypoint_unreachable"
         return self.command.copy()

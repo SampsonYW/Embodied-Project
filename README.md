@@ -11,13 +11,16 @@ uv sync --locked --extra sim --extra workbench --extra dev
 uv run --no-sync so101-workbench
 ```
 
-工作台默认地址为 `http://127.0.0.1:8765/`。`--port` 可指定其他本机端口。换机器时复制仓库及需要的 `outputs/`，拉取实机视频，重新同步环境。资源默认从源码仓库解析，也可用 `EMBODIED_PROJECT_ROOT` 指定带有 assets、configs、datasets 的工作区根目录。
+工作台默认地址为 `http://127.0.0.1:8765/`，可用 `--port` 指定其他端口。课程终评、仿真回放与冻结权重随仓库检出。实机示教视频使用 Git LFS，克隆后运行 `git lfs pull` 下载。要实际运行神经策略，安装依赖时再加 `--extra neural`。
 
 | 工作区 | 操作 |
 | --- | --- |
 | 轨迹库 | 搜索实机或仿真回合，在同步时间轴上切换多视角、关节曲线和空间轨迹，逐帧查看、收藏或写备注 |
 | 实验台 | 在「新建实验」配置训练、评测或采集，在「运行监控」看进度、指标、日志及产物 |
 | 评测复盘 | 先看任务成功率，再按用例和区域定位失败。可配对两次运行，打开成败回合、导出 CSV 或复测所选回合 |
+| [课程实验](http://127.0.0.1:8765/#course) | 查看三个课程任务各 50 局的正常仿真成绩、前视与腕部相机、成功及失败回放 |
+
+定稿策略、训练曲线和两种观测条件的配对结果见[实验报告](outputs/end-to-end-20261129/report.md)。[冻结部署入口](outputs/end-to-end-20261129/final/release/course_policy.py) · [部署与复测](docs/course-release.md)
 
 实机示教画面从本机课程数据目录读取。[实机演示](datasets/eai/README.md)
 

@@ -30,7 +30,7 @@ from embodied_project.strategies.neural_contact.model import ACTION_LIMITS as AU
 from embodied_project.tasks import TASKS
 from embodied_project.workspace import PROJECT_ROOT, write_json
 from . import feedback as stage_control, policy, teacher
-from .vision import MetricSensor
+from .vision import CONTROL_FORMAT, MetricSensor
 
 
 def atomic_npz(path, arrays):
@@ -44,7 +44,7 @@ def atomic_npz(path, arrays):
         temporary.unlink(missing_ok=True)
 
 
-def real_episode(data, episode, calibration, sensor, stride):
+def real_controls(data, episode, calibration):
     times, states, commands = data.read_joints(episode)
     indices = control_frames(times, len(commands))
     # The wrist predictor consumes calibrated absolute joint angles. The auxiliary action is a
@@ -52,6 +52,11 @@ def real_episode(data, episode, calibration, sensor, stride):
     scale, offset = np.asarray(calibration.scale), np.asarray(calibration.offset)
     q = ((states[indices]-offset)/scale).astype(np.float32)
     u = ((commands[indices]-offset)/scale).astype(np.float32)
+    return indices, q, u
+
+
+def real_episode(data, episode, calibration, sensor, stride):
+    indices, q, u = real_controls(data, episode, calibration)
     task = data.layout.task
     rows = []
     for ai, arm in enumerate(data.layout.arms):
@@ -129,40 +134,62 @@ def read_arrays(path, expected, physical):
             if physical:
                 np.testing.assert_allclose(policy.decode_action(group["nominal_rad"], group["actions"]),
                                            group["issued_rad"], atol=2e-6, rtol=0)
+            elif "episodes" in metadata:
+                assigned = set(metadata["episodes"][split])
+                sampled = set(metadata.get("sampled_episodes", metadata["episodes"])[split])
+                if not set(group["seed"]) <= sampled <= assigned:
+                    raise ValueError(f"Real samples fall outside their declared {split} trajectories in {path}")
+                np.testing.assert_allclose(group["actions"], np.clip(group["raw_delta_rad"]/AUX_LIMITS, -1., 1.),
+                                           atol=2e-6, rtol=0)
             result[split] = group
     if set(result["train"]["seed"]) & set(result["validation"]["seed"]):
         raise ValueError(f"A trajectory appears in both splits of {path}")
     return result, metadata
 
 
-def real_data(root, out, args, options, device):
-    dataset, data_ref = source_location(root, args.dataset or f"datasets/eai/{args.task}")
-    calibration_name = "sort" if args.task == "sort" else "lift"
-    calibration, cal_ref = source_location(root, args.calibration or f"configs/calibration/{calibration_name}-sim-nominal.json")
-    data = EaiDataset(dataset, task=args.task)
-    split_ids = {s: list(v) for s, v in split_episodes(data.episodes, args.seed).items()}
-    meta = dict(task=args.task, action_contract="eai_auxiliary_measured_delta_v1", vision_sha256=options["vision_sha256"],
-                camera_stride=args.camera_stride, episodes=split_ids, dataset=data_ref, dataset_sha256=data_fingerprint(dataset),
+def real_source(root, task, seed, stride, vision_sha256, *, dataset=None, calibration=None):
+    dataset, data_ref = source_location(root, dataset or f"datasets/eai/{task}")
+    calibration_name = "sort" if task == "sort" else "lift"
+    calibration, cal_ref = source_location(root, calibration or f"configs/calibration/{calibration_name}-sim-nominal.json")
+    data = EaiDataset(dataset, task=task)
+    split_ids = {s: list(v) for s, v in split_episodes(data.episodes, seed).items()}
+    meta = dict(task=task, action_contract="eai_auxiliary_measured_delta_v1", vision_sha256=vision_sha256,
+                camera_stride=stride, episodes=split_ids, dataset=data_ref, dataset_sha256=data_fingerprint(dataset),
                 calibration=cal_ref, calibration_sha256=digest(calibration), action_limits_rad=AUX_LIMITS.tolist(),
                 selection="whole trajectories; test trajectories excluded", action="recorded issued - measured, in rad",
                 transfer="fusion + recurrent encoder only", nominal_and_waypoint="unobserved; masked", policy_schema=policy._schema())
+    return data, JointCalibration.from_file(calibration, TASKS[task]), meta
+
+
+def write_real_features(path, data, converter, sensor, meta, *, sampled=None):
+    split_ids = meta["episodes"] if sampled is None else sampled
+    if sampled is not None:
+        for split in ("train", "validation"):
+            if len(set(sampled[split])) != len(sampled[split]) or not set(sampled[split]) <= set(meta["episodes"][split]):
+                raise ValueError(f"Unexpected trajectory in the requested {split} sample")
+        meta = dict(meta, sampled_episodes=sampled)
+    groups = {}
+    for split in ("train", "validation"):
+        rows = []
+        for j, episode in enumerate(split_ids[split], 1):
+            rows.extend(real_episode(data, episode, converter, sensor, meta["camera_stride"]))
+            if j%20 == 0 or j == len(split_ids[split]):
+                print(json.dumps(dict(source="eai", split=split, trajectories=j, ticks=len(rows))), flush=True)
+        groups[split] = pack(rows)
+    data_arrays(path, groups, meta)
+    return groups, meta
+
+
+def real_data(root, out, args, options, device):
+    data, converter, meta = real_source(root, args.task, args.seed, args.camera_stride, options["vision_sha256"],
+                                       dataset=args.dataset, calibration=args.calibration)
     path = root/args.real_features if args.real_features else out/"real_features.npz"
     if path.exists():
         return read_arrays(path, meta, physical=False)
     if args.real_features:
         raise FileNotFoundError(path)
     sensor = MetricSensor(root, options["vision"], device=str(device))
-    converter = JointCalibration.from_file(calibration, TASKS[args.task])
-    groups = {}
-    for split in ("train", "validation"):
-        rows = []
-        for j, episode in enumerate(split_ids[split], 1):
-            rows.extend(real_episode(data, episode, converter, sensor, args.camera_stride))
-            if j%20 == 0 or j == len(split_ids[split]):
-                print(json.dumps(dict(source="eai", split=split, trajectories=j, ticks=len(rows))), flush=True)
-        groups[split] = pack(rows)
-    data_arrays(path, groups, meta)
-    return groups, meta
+    return write_real_features(path, data, converter, sensor, meta)
 
 
 _worker_policy = None
@@ -190,7 +217,7 @@ def collect_one(job):
 
 def feedback_contract(task, requested, retry_monitor_sha256=None, *, source=None):
     result=stage_control.control_fields(task,source or {},requested,retry_monitor_sha256=retry_monitor_sha256)
-    if result["feedback"].get("verify_grasp"):
+    if result["feedback"].get("verify_grasp") or (task == "stack" and result["feedback"].get("guarded_stages")):
         result["retry_qualification"] = "only_last_physically_started_pick_attempt_v1"
     if result["feedback"].get("verify_sort_grasp"):
         result["retry_qualification"] = "latest_physically_started_pick_per_arm_v1"
@@ -207,7 +234,7 @@ def collection_meta(root, args, options):
                 action_limits_rad=policy.LOCAL_LIMITS.tolist(), training_seeds=train, validation_seeds=val,
                 noise_std_rad=args.noise, teacher=teacher.METHOD, teacher_sha256=digest(teacher.__file__),
                 sensor_inputs="metric RGB outputs and measured joints before the current command",
-                qualification="3 consecutive two-finger frames >=5cm and held at handoff; full success for Lift and all placement labels",
+                qualification="two pads >=5cm for three consecutive post-command frames ending at handoff, plus pre-command certification; full success for Lift and all placement labels",
                 phases=list(teacher.PHASES[args.task]),
                 **feedback_contract(args.task, options.get("feedback"),options.get("retry_monitor_sha256")))
 
@@ -427,7 +454,8 @@ def run(args):
             return prior
     if args.mode in ("full", "collect") and args.physical_features is None:
         started = monotonic()
-        physical, meta = collect_physical(root, out, args, options, device)
+        collector_device = getattr(args, "collector_device", None) or device
+        physical, meta = collect_physical(root, out, args, options, collector_device)
         path = out/"metric_features.npz"
         collection_seconds = monotonic()-started
     else:
@@ -435,6 +463,8 @@ def run(args):
         expected = dict(task=args.task, action_contract=policy.FORMAT, camera_stride=args.camera_stride,
                         vision_sha256=options["vision_sha256"], planner_sha256=options["planner_sha256"],
                         action_limits_rad=policy.LOCAL_LIMITS.tolist(), teacher=teacher.METHOD, **physical_feedback)
+        if record.get("format") != CONTROL_FORMAT and cache_meta.get("teacher") == teacher.LEGACY_METHOD:
+            expected["teacher"] = teacher.LEGACY_METHOD
         physical, meta = read_arrays(path, expected, physical=True)
         write_json(out/"protocol.json", meta)
         collection_seconds = None
@@ -475,6 +505,8 @@ def main():
     parser.add_argument("--physical-features", type=Path, help="Use a qualified simulation cache")
     parser.add_argument("--prior", type=Path, help="A real_encoder.pt from the same bundle, for --mode fit")
     parser.add_argument("--device", choices=("cpu", "cuda", "auto"), default="auto")
+    parser.add_argument("--collector-device", choices=("cpu", "cuda"),
+                        help="Device for each simulation worker's frozen sensors. Defaults to the fitting device.")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--camera-stride", type=int, default=2)
     parser.add_argument("--train-layouts", type=int, default=96)

@@ -1,0 +1,367 @@
+{
+  "scope": "CPU perception, on-demand rendered RGB and course physics. No optimizer, no learned policy evaluation.",
+  "noise_std_rad": 0.003,
+  "disturbance_strength": [
+    0,
+    0.55,
+    1.0
+  ],
+  "contacts": {
+    "lift": {
+      "initial_six": {
+        "layouts": 6,
+        "course_success": 6,
+        "both_pad_handoff_by_arm": {
+          "right": 6
+        },
+        "qualified_actions": 252,
+        "qualified_placement_layouts": 0
+      },
+      "all": {
+        "layouts": 6,
+        "course_success": 6,
+        "both_pad_handoff_by_arm": {
+          "right": 6
+        },
+        "qualified_actions": 252,
+        "qualified_placement_layouts": 0
+      },
+      "levels": {
+        "baseline": {
+          "layouts": 2,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "right": 2
+          },
+          "qualified_actions": 84,
+          "qualified_placement_layouts": 0
+        },
+        "medium": {
+          "layouts": 2,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "right": 2
+          },
+          "qualified_actions": 84,
+          "qualified_placement_layouts": 0
+        },
+        "strong": {
+          "layouts": 2,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "right": 2
+          },
+          "qualified_actions": 84,
+          "qualified_placement_layouts": 0
+        }
+      },
+      "split": {
+        "train": {
+          "layouts": 3,
+          "course_success": 3,
+          "both_pad_handoff_by_arm": {
+            "right": 3
+          },
+          "qualified_actions": 126,
+          "qualified_placement_layouts": 0
+        },
+        "validation": {
+          "layouts": 3,
+          "course_success": 3,
+          "both_pad_handoff_by_arm": {
+            "right": 3
+          },
+          "qualified_actions": 126,
+          "qualified_placement_layouts": 0
+        }
+      },
+      "cache": {
+        "passed": true,
+        "actions": {
+          "train": 126,
+          "validation": 126
+        }
+      }
+    },
+    "stack": {
+      "initial_six": {
+        "layouts": 6,
+        "course_success": 1,
+        "both_pad_handoff_by_arm": {
+          "right": 5
+        },
+        "qualified_actions": 288,
+        "qualified_placement_layouts": 1
+      },
+      "all": {
+        "layouts": 12,
+        "course_success": 5,
+        "both_pad_handoff_by_arm": {
+          "right": 10
+        },
+        "qualified_actions": 661,
+        "qualified_placement_layouts": 4
+      },
+      "levels": {
+        "baseline": {
+          "layouts": 4,
+          "course_success": 3,
+          "both_pad_handoff_by_arm": {
+            "right": 4
+          },
+          "qualified_actions": 320,
+          "qualified_placement_layouts": 3
+        },
+        "medium": {
+          "layouts": 4,
+          "course_success": 1,
+          "both_pad_handoff_by_arm": {
+            "right": 4
+          },
+          "qualified_actions": 241,
+          "qualified_placement_layouts": 1
+        },
+        "strong": {
+          "layouts": 4,
+          "course_success": 1,
+          "both_pad_handoff_by_arm": {
+            "right": 2
+          },
+          "qualified_actions": 100,
+          "qualified_placement_layouts": 0
+        }
+      },
+      "split": {
+        "train": {
+          "layouts": 6,
+          "course_success": 3,
+          "both_pad_handoff_by_arm": {
+            "right": 6
+          },
+          "qualified_actions": 420,
+          "qualified_placement_layouts": 3
+        },
+        "validation": {
+          "layouts": 6,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "right": 4
+          },
+          "qualified_actions": 241,
+          "qualified_placement_layouts": 1
+        }
+      },
+      "cache": {
+        "passed": true,
+        "actions": {
+          "train": 420,
+          "validation": 241
+        }
+      }
+    },
+    "sort": {
+      "initial_six": {
+        "layouts": 6,
+        "course_success": 6,
+        "both_pad_handoff_by_arm": {
+          "left": 6,
+          "right": 6
+        },
+        "qualified_actions": 965,
+        "qualified_placement_layouts": 6
+      },
+      "all": {
+        "layouts": 6,
+        "course_success": 6,
+        "both_pad_handoff_by_arm": {
+          "left": 6,
+          "right": 6
+        },
+        "qualified_actions": 965,
+        "qualified_placement_layouts": 6
+      },
+      "levels": {
+        "baseline": {
+          "layouts": 2,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "left": 2,
+            "right": 2
+          },
+          "qualified_actions": 320,
+          "qualified_placement_layouts": 2
+        },
+        "medium": {
+          "layouts": 2,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "left": 2,
+            "right": 2
+          },
+          "qualified_actions": 322,
+          "qualified_placement_layouts": 2
+        },
+        "strong": {
+          "layouts": 2,
+          "course_success": 2,
+          "both_pad_handoff_by_arm": {
+            "left": 2,
+            "right": 2
+          },
+          "qualified_actions": 323,
+          "qualified_placement_layouts": 2
+        }
+      },
+      "split": {
+        "train": {
+          "layouts": 3,
+          "course_success": 3,
+          "both_pad_handoff_by_arm": {
+            "left": 3,
+            "right": 3
+          },
+          "qualified_actions": 485,
+          "qualified_placement_layouts": 3
+        },
+        "validation": {
+          "layouts": 3,
+          "course_success": 3,
+          "both_pad_handoff_by_arm": {
+            "left": 3,
+            "right": 3
+          },
+          "qualified_actions": 480,
+          "qualified_placement_layouts": 3
+        }
+      },
+      "cache": {
+        "passed": true,
+        "actions": {
+          "train": 485,
+          "validation": 480
+        }
+      },
+      "both_cubes_in_target": 6
+    }
+  },
+  "precision": {
+    "prefix": "verified-action six-axis physical expert roll-in; frozen cameras and unchanged stage guards",
+    "clean_definition": "two pads touching at precision entry, official course success, no program recentering before release and no regrasp after release",
+    "first_six": {
+      "old": {
+        "layouts": 6,
+        "course_success": 5,
+        "qualified_demonstrations": 1,
+        "qualified_ticks": 10,
+        "qualified_hold_votes": 7,
+        "qualified_release_votes": 3,
+        "required_pre_release_recentering": 5,
+        "required_post_release_regrasp": 0,
+        "median_final_center_error_mm": 3.622
+      },
+      "simplified": {
+        "layouts": 6,
+        "course_success": 5,
+        "qualified_demonstrations": 4,
+        "qualified_ticks": 37,
+        "qualified_hold_votes": 8,
+        "qualified_release_votes": 29,
+        "required_pre_release_recentering": 2,
+        "required_post_release_regrasp": 0,
+        "median_final_center_error_mm": 3.063
+      },
+      "course_gained": [],
+      "course_lost": [],
+      "newly_qualified": [
+        113200002,
+        113200120,
+        113200122
+      ],
+      "formerly_qualified_lost": [],
+      "max_entry_pose_difference_mm": 0.0,
+      "recorded_matching_contact_command_histories": 0,
+      "recorded_command_history_pairs": 0
+    },
+    "fresh_six": {
+      "old": {
+        "layouts": 6,
+        "course_success": 6,
+        "qualified_demonstrations": 2,
+        "qualified_ticks": 16,
+        "qualified_hold_votes": 0,
+        "qualified_release_votes": 16,
+        "required_pre_release_recentering": 4,
+        "required_post_release_regrasp": 0,
+        "median_final_center_error_mm": 3.706
+      },
+      "simplified": {
+        "layouts": 6,
+        "course_success": 5,
+        "qualified_demonstrations": 3,
+        "qualified_ticks": 24,
+        "qualified_hold_votes": 0,
+        "qualified_release_votes": 24,
+        "required_pre_release_recentering": 3,
+        "required_post_release_regrasp": 0,
+        "median_final_center_error_mm": 2.616
+      },
+      "course_gained": [],
+      "course_lost": [
+        113207804
+      ],
+      "newly_qualified": [
+        113207802,
+        113207805
+      ],
+      "formerly_qualified_lost": [
+        113207804
+      ],
+      "max_entry_pose_difference_mm": 0.0,
+      "recorded_matching_contact_command_histories": 6,
+      "recorded_command_history_pairs": 6
+    },
+    "all": {
+      "old": {
+        "layouts": 12,
+        "course_success": 11,
+        "qualified_demonstrations": 3,
+        "qualified_ticks": 26,
+        "qualified_hold_votes": 7,
+        "qualified_release_votes": 19,
+        "required_pre_release_recentering": 9,
+        "required_post_release_regrasp": 0,
+        "median_final_center_error_mm": 3.687
+      },
+      "simplified": {
+        "layouts": 12,
+        "course_success": 10,
+        "qualified_demonstrations": 7,
+        "qualified_ticks": 61,
+        "qualified_hold_votes": 8,
+        "qualified_release_votes": 53,
+        "required_pre_release_recentering": 5,
+        "required_post_release_regrasp": 0,
+        "median_final_center_error_mm": 3.023
+      }
+    },
+    "zero_position_and_release_outputs_on_first_six": {
+      "layouts": 6,
+      "course_success": 4,
+      "qualified_demonstrations": 0,
+      "qualified_ticks": 0,
+      "qualified_hold_votes": 0,
+      "qualified_release_votes": 0,
+      "required_pre_release_recentering": 4,
+      "required_post_release_regrasp": 0,
+      "median_final_center_error_mm": 3.538
+    },
+    "example": {
+      "seed": 113200002,
+      "entry_xy_mm": 0.933,
+      "largest_initial_teacher_xy_error_mm": 16.994,
+      "old_center_final_mm": 4.74,
+      "simplified_final_mm": 3.473
+    },
+    "implemented_replay_verified_seed": 113200002
+  }
+}

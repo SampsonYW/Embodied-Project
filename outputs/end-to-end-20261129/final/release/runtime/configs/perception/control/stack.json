@@ -1,0 +1,20 @@
+{
+  "format": "metric_contact_selected_front_wrist_v1",
+  "task": "stack",
+  "checkpoint": {
+    "format": "metric_contact_task_vision_v1",
+    "relative_to": "repo",
+    "path": "outputs/metric-three-20261127-a/stack/vision-fit/best.pt",
+    "sha256": "128ea6c23ed3d3bc763f5b7b7b191f550a515d6a8b14ef1085d24b90149d8d73"
+  },
+  "outline_detector": {
+    "source": "embedded_in_model",
+    "sha256": "961e387aa73cba6d20264f10c7b33c1740f950e05ae8b0c73608121bfd7433fe"
+  },
+  "front": {
+    "path": "outputs/front-taskwise-20261128/best/vision.json",
+    "sha256": "32c0b345c202770cff47e6707cc81a3c5ac59b4acb07690b182ac41c7048f98d",
+    "layout_ranges": "front-layout-ranges.json",
+    "layout_ranges_sha256": "43071326fb1872a99e637023c5daa0eeee5956241b27178019eed41929c98932"
+  }
+}

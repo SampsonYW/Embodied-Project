@@ -1,0 +1,19 @@
+{
+  "state": "completed",
+  "pid": 38080,
+  "supports_stop": true,
+  "source_config": "D:\\Embodied-Project\\outputs\\end-to-end-20261129\\final\\blind\\lift\\opened.json",
+  "workers": 1,
+  "cases_by_task": {
+    "lift": [
+      "baseline"
+    ]
+  },
+  "started_at": "2026-11-29T16:22:41.915251+00:00",
+  "ended_at": "2026-11-29T16:24:23.347241+00:00",
+  "planned": 50,
+  "pending": 0,
+  "completed": 50,
+  "errors": 0,
+  "interrupted": 0
+}

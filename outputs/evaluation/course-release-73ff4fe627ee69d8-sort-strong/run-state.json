@@ -1,0 +1,19 @@
+{
+  "state": "completed",
+  "pid": 13128,
+  "supports_stop": true,
+  "source_config": "D:\\Embodied-Project\\outputs\\end-to-end-20261129\\final\\blind\\sort\\opened.json",
+  "workers": 1,
+  "cases_by_task": {
+    "sort": [
+      "strong_observation"
+    ]
+  },
+  "started_at": "2026-11-29T16:31:44.189802+00:00",
+  "ended_at": "2026-11-29T16:38:46.682012+00:00",
+  "planned": 50,
+  "pending": 0,
+  "completed": 50,
+  "errors": 0,
+  "interrupted": 0
+}

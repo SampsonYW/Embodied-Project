@@ -116,7 +116,7 @@ class NominalRollout:
 def nominal_episode(student, seed, noise, stopped):
     student.reset()
     rollout = NominalRollout(student, seed)
-    info = physics.trial(student.task, rollout, seed, noise, stopped, on_reset=rollout.bind)
+    info = physics.trial(student.task, rollout, seed, noise, stopped, on_reset=rollout.bind, handoff_pads=2)
     if info is None:
         raise InterruptedError("Paired collection stopped")
     info["verified_arms"] = sorted(set(carried_arms(student.task, info)) & rollout.certified)
@@ -458,7 +458,7 @@ def run(args):
                     cached_expert_allowed=reuse_expert, collector_device=args.collector_device,
                     disturbance_strengths=[0.,.55,1.], actuators="common seed and std; no policy sampling",
                     paired_reset="same hybrid.training.trial, explicit env.reset(seed), seeded camera/mass/friction/noise",
-                    contact_rule="at least three pre-command two-pad ticks >=50mm in lift and support at handoff",
+                    contact_rule="two pads at >=50mm for three pre-command ticks and three post-command ticks ending at handoff",
                     training_target="zero on successful verified nominal state; expert on verified full rescue only")
     protocol.pop("retry_qualification", None)
     protocol.pop("retry_monitor_sha256", None)

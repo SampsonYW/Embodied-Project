@@ -1,6 +1,6 @@
 """Stage-control settings shared by the metric BC, SAC and deployment factories."""
 
-FEATURES = ("adaptive_hover", "verify_grasp", "verify_release", "recenter_stack", "overlap_handoff", "verify_sort_grasp")
+FEATURES = ("adaptive_hover", "guarded_stages", "verify_grasp", "verify_release", "recenter_stack", "overlap_handoff", "verify_sort_grasp", "clear_release_v1")
 PARAMETER = {"type": "object", "label": "阶段反馈控制", "description": "按任务选择接近高度、验抓、松爪控制、放后复核或双臂交接"}
 RETRY_PARAMETER = {"label": "验抓规则 SHA-256"}
 
@@ -12,15 +12,17 @@ def settings(task, requested, *, precision=False):
         requested = dict.fromkeys(requested, True)
     if not isinstance(requested, dict) or any(type(value) is not bool for value in requested.values()):
         raise ValueError("Stage feedback must specify boolean features")
-    allowed = {"adaptive_hover"}
+    allowed = {"adaptive_hover", "guarded_stages"}
     if task in ("lift", "stack"):
         allowed.add("verify_grasp")
     if task == "sort":
         allowed.update(("overlap_handoff", "verify_sort_grasp"))
     if task == "stack" and precision:
-        allowed.update(("verify_release", "recenter_stack"))
+        allowed.update(("verify_release", "recenter_stack", "clear_release_v1"))
     if requested.keys() - allowed:
         raise ValueError(f"Unsupported {task} stage feedback: {sorted(requested.keys() - allowed)}")
+    if task == "stack" and requested.get("guarded_stages") and requested.get("verify_grasp"):
+        raise ValueError("Guarded Stack already owns the grasp check and retry")
     return {name: True for name in FEATURES if requested.get(name)}
 
 
@@ -88,15 +90,26 @@ def apply(policy, task, root, feedback, *, precision=False, retry_monitor_sha256
     if not active:
         return policy
     policy.planner.adapt_hover = active.get("adaptive_hover", False)
+    guarded = active.get("guarded_stages", False)
+    policy.planner.guarded_stages = guarded
     if task == "sort":
         policy.planner.fast_handoff = active.get("overlap_handoff", False)
-        if active.get("verify_sort_grasp"):
-            from .sort_control import SortPickup
-            policy.sort_pickup = SortPickup()
-            policy.last_motion_phase = None
+    if (task == "sort" and active.get("verify_sort_grasp")) or (task == "stack" and guarded):
+        from .sort_control import PickupGuard
+        contact = policy.prefix if precision else policy
+        contact.pickup_guard = PickupGuard(task)
+        contact.last_motion_phase = None
     if precision:
         policy.verify_placement = active.get("verify_release", False)
         policy.recenter_after_release = active.get("recenter_stack", False)
+        if active.get("clear_release_v1"):
+            from embodied_project.strategies.metric_stack.release_clearance import ClearanceRelease
+            policy.clear_release = ClearanceRelease()
+        else:
+            policy.clear_release = None
+        if guarded:
+            from embodied_project.strategies.metric_retry.policy import reserve_steps
+            policy.planner.retry_reserve = reserve_steps(policy.planner, task, precision=True)
     if active.get("verify_grasp"):
         from embodied_project.strategies.metric_retry.policy import attach_monitor
         return attach_monitor(policy, root=root, task=task, mode="visual_lift", sha256=rule)
@@ -105,8 +118,9 @@ def apply(policy, task, root, feedback, *, precision=False, retry_monitor_sha256
 
 def diagnostics(policy):
     report = policy.diagnostics
-    fields = ("hover_adjustments", "transit_ik_reseeds", "rejection_phase", "retry_issued", "retry_monitor", "release_verification", "post_placement",
-              "sort_handoff", "sort_handoff_saved_steps", "sort_grasp")
+    fields = ("hover_adjustments", "transit_ik_reseeds", "rejection_phase", "retry_issued", "retry_monitor", "release_verification", "release_clearance", "post_placement",
+              "sort_handoff", "sort_handoff_saved_steps", "sort_grasp", "stack_grasp", "target_acquisition",
+              "control_failure", "placement_guard")
     return {field: report[field] for field in fields if field in report}
 
 

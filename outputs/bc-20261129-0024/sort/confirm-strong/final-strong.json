@@ -1,0 +1,614 @@
+{
+  "seeds": [
+    161300000,
+    161300003,
+    161300006,
+    161300009,
+    161300012,
+    161300015,
+    161300018,
+    161300021,
+    161300024,
+    161300027,
+    161300030,
+    161300033,
+    161300036,
+    161300039,
+    161300042,
+    161300045,
+    161300048,
+    161300051,
+    161300054,
+    161300057,
+    161300060,
+    161300063,
+    161300066,
+    161300069,
+    161300072,
+    161300075,
+    161300078,
+    161300081,
+    161300084,
+    161300087,
+    161300090,
+    161300093,
+    161300096,
+    161300099,
+    161300102,
+    161300105,
+    161300108,
+    161300111,
+    161300114,
+    161300117,
+    161300120,
+    161300123,
+    161300126,
+    161300129,
+    161300132,
+    161300135,
+    161300138,
+    161300141,
+    161300144,
+    161300147,
+    161300150,
+    161300153,
+    161300156,
+    161300159,
+    161300162,
+    161300165,
+    161300168,
+    161300171,
+    161300174,
+    161300177,
+    161300180,
+    161300183,
+    161300186,
+    161300189,
+    161300192,
+    161300195,
+    161300198,
+    161300201,
+    161300204,
+    161300207,
+    161300210,
+    161300213
+  ],
+  "reference": "bc",
+  "deterministic": true,
+  "episodes_sha256": "cd295588b20b23009b179ee0ffb2ba2622ca3c82e8179ae8d345f8c89af04c61",
+  "policies": {
+    "bc": {
+      "overall": {
+        "layouts": 72,
+        "successes": 62,
+        "rate": 0.8611111111111112,
+        "rejected": 0,
+        "no_neural_action": 0,
+        "final_supported": null,
+        "final_stable_and_released": 72,
+        "red_in_target": 67,
+        "green_in_target": 67,
+        "arms": {
+          "right": {
+            "reached_close": 72,
+            "two_fingers_at_close": 71,
+            "verified_lift": 68,
+            "reached_lower": 68,
+            "median_lower_xy_error_mm": 12.278290459438873,
+            "reached_release": 68,
+            "first_verified_lifts": 69,
+            "first_verified_lift_rate_per_layout": 0.9583333333333334,
+            "transport_entries": 68,
+            "empty_transport_entries": 0,
+            "empty_transport_rate": 0.0
+          },
+          "left": {
+            "reached_close": 72,
+            "two_fingers_at_close": 71,
+            "verified_lift": 71,
+            "reached_lower": 71,
+            "median_lower_xy_error_mm": 13.18776469578507,
+            "reached_release": 71,
+            "first_verified_lifts": 70,
+            "first_verified_lift_rate_per_layout": 0.9722222222222222,
+            "transport_entries": 71,
+            "empty_transport_entries": 0,
+            "empty_transport_rate": 0.0
+          }
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 0,
+          "successes": 0,
+          "rate": null,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 0,
+          "red_in_target": 0,
+          "green_in_target": 0,
+          "arms": {
+            "right": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            },
+            "left": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            }
+          }
+        },
+        "0.55": {
+          "layouts": 0,
+          "successes": 0,
+          "rate": null,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 0,
+          "red_in_target": 0,
+          "green_in_target": 0,
+          "arms": {
+            "right": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            },
+            "left": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            }
+          }
+        },
+        "1.0": {
+          "layouts": 72,
+          "successes": 62,
+          "rate": 0.8611111111111112,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 72,
+          "red_in_target": 67,
+          "green_in_target": 67,
+          "arms": {
+            "right": {
+              "reached_close": 72,
+              "two_fingers_at_close": 71,
+              "verified_lift": 68,
+              "reached_lower": 68,
+              "median_lower_xy_error_mm": 12.278290459438873,
+              "reached_release": 68,
+              "first_verified_lifts": 69,
+              "first_verified_lift_rate_per_layout": 0.9583333333333334,
+              "transport_entries": 68,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": 0.0
+            },
+            "left": {
+              "reached_close": 72,
+              "two_fingers_at_close": 71,
+              "verified_lift": 71,
+              "reached_lower": 71,
+              "median_lower_xy_error_mm": 13.18776469578507,
+              "reached_release": 71,
+              "first_verified_lifts": 70,
+              "first_verified_lift_rate_per_layout": 0.9722222222222222,
+              "transport_entries": 71,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": 0.0
+            }
+          }
+        }
+      },
+      "mean_strength_success": 0.8611111111111112,
+      "gained_over_bc": [],
+      "lost_from_bc": [],
+      "weights_sha256": "4f34bd3dd2ed067cbea79073eca2aaa9ac212e2a5931b5198dc2ec5ab4c3e428"
+    },
+    "nominal": {
+      "overall": {
+        "layouts": 72,
+        "successes": 61,
+        "rate": 0.8472222222222222,
+        "rejected": 0,
+        "no_neural_action": 0,
+        "final_supported": null,
+        "final_stable_and_released": 72,
+        "red_in_target": 69,
+        "green_in_target": 64,
+        "arms": {
+          "right": {
+            "reached_close": 72,
+            "two_fingers_at_close": 72,
+            "verified_lift": 72,
+            "reached_lower": 72,
+            "median_lower_xy_error_mm": 26.983032126387478,
+            "reached_release": 72,
+            "first_verified_lifts": 65,
+            "first_verified_lift_rate_per_layout": 0.9027777777777778,
+            "transport_entries": 72,
+            "empty_transport_entries": 0,
+            "empty_transport_rate": 0.0
+          },
+          "left": {
+            "reached_close": 72,
+            "two_fingers_at_close": 71,
+            "verified_lift": 68,
+            "reached_lower": 68,
+            "median_lower_xy_error_mm": 27.870934231536527,
+            "reached_release": 68,
+            "first_verified_lifts": 67,
+            "first_verified_lift_rate_per_layout": 0.9305555555555556,
+            "transport_entries": 68,
+            "empty_transport_entries": 0,
+            "empty_transport_rate": 0.0
+          }
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 0,
+          "successes": 0,
+          "rate": null,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 0,
+          "red_in_target": 0,
+          "green_in_target": 0,
+          "arms": {
+            "right": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            },
+            "left": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            }
+          }
+        },
+        "0.55": {
+          "layouts": 0,
+          "successes": 0,
+          "rate": null,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 0,
+          "red_in_target": 0,
+          "green_in_target": 0,
+          "arms": {
+            "right": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            },
+            "left": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            }
+          }
+        },
+        "1.0": {
+          "layouts": 72,
+          "successes": 61,
+          "rate": 0.8472222222222222,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 72,
+          "red_in_target": 69,
+          "green_in_target": 64,
+          "arms": {
+            "right": {
+              "reached_close": 72,
+              "two_fingers_at_close": 72,
+              "verified_lift": 72,
+              "reached_lower": 72,
+              "median_lower_xy_error_mm": 26.983032126387478,
+              "reached_release": 72,
+              "first_verified_lifts": 65,
+              "first_verified_lift_rate_per_layout": 0.9027777777777778,
+              "transport_entries": 72,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": 0.0
+            },
+            "left": {
+              "reached_close": 72,
+              "two_fingers_at_close": 71,
+              "verified_lift": 68,
+              "reached_lower": 68,
+              "median_lower_xy_error_mm": 27.870934231536527,
+              "reached_release": 68,
+              "first_verified_lifts": 67,
+              "first_verified_lift_rate_per_layout": 0.9305555555555556,
+              "transport_entries": 68,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": 0.0
+            }
+          }
+        }
+      },
+      "mean_strength_success": 0.8472222222222222,
+      "gained_over_bc": [
+        161300006,
+        161300009,
+        161300039,
+        161300060,
+        161300108,
+        161300111,
+        161300180,
+        161300186
+      ],
+      "lost_from_bc": [
+        161300030,
+        161300042,
+        161300048,
+        161300072,
+        161300084,
+        161300120,
+        161300156,
+        161300189,
+        161300201
+      ],
+      "weights_sha256": "a3df5f7834ed472bb7380f353ae39dda548d2474c50e2843cf5f0afe1e3a3a3f"
+    },
+    "best_rl": {
+      "overall": {
+        "layouts": 72,
+        "successes": 61,
+        "rate": 0.8472222222222222,
+        "rejected": 0,
+        "no_neural_action": 0,
+        "final_supported": null,
+        "final_stable_and_released": 72,
+        "red_in_target": 65,
+        "green_in_target": 68,
+        "arms": {
+          "right": {
+            "reached_close": 72,
+            "two_fingers_at_close": 71,
+            "verified_lift": 69,
+            "reached_lower": 69,
+            "median_lower_xy_error_mm": 14.679711967087247,
+            "reached_release": 69,
+            "first_verified_lifts": 70,
+            "first_verified_lift_rate_per_layout": 0.9722222222222222,
+            "transport_entries": 69,
+            "empty_transport_entries": 0,
+            "empty_transport_rate": 0.0
+          },
+          "left": {
+            "reached_close": 72,
+            "two_fingers_at_close": 72,
+            "verified_lift": 71,
+            "reached_lower": 71,
+            "median_lower_xy_error_mm": 14.493981940349565,
+            "reached_release": 68,
+            "first_verified_lifts": 72,
+            "first_verified_lift_rate_per_layout": 1.0,
+            "transport_entries": 71,
+            "empty_transport_entries": 0,
+            "empty_transport_rate": 0.0
+          }
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 0,
+          "successes": 0,
+          "rate": null,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 0,
+          "red_in_target": 0,
+          "green_in_target": 0,
+          "arms": {
+            "right": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            },
+            "left": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            }
+          }
+        },
+        "0.55": {
+          "layouts": 0,
+          "successes": 0,
+          "rate": null,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 0,
+          "red_in_target": 0,
+          "green_in_target": 0,
+          "arms": {
+            "right": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            },
+            "left": {
+              "reached_close": 0,
+              "two_fingers_at_close": 0,
+              "verified_lift": 0,
+              "reached_lower": 0,
+              "median_lower_xy_error_mm": null,
+              "reached_release": 0,
+              "first_verified_lifts": 0,
+              "first_verified_lift_rate_per_layout": null,
+              "transport_entries": 0,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": null
+            }
+          }
+        },
+        "1.0": {
+          "layouts": 72,
+          "successes": 61,
+          "rate": 0.8472222222222222,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": 72,
+          "red_in_target": 65,
+          "green_in_target": 68,
+          "arms": {
+            "right": {
+              "reached_close": 72,
+              "two_fingers_at_close": 71,
+              "verified_lift": 69,
+              "reached_lower": 69,
+              "median_lower_xy_error_mm": 14.679711967087247,
+              "reached_release": 69,
+              "first_verified_lifts": 70,
+              "first_verified_lift_rate_per_layout": 0.9722222222222222,
+              "transport_entries": 69,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": 0.0
+            },
+            "left": {
+              "reached_close": 72,
+              "two_fingers_at_close": 72,
+              "verified_lift": 71,
+              "reached_lower": 71,
+              "median_lower_xy_error_mm": 14.493981940349565,
+              "reached_release": 68,
+              "first_verified_lifts": 72,
+              "first_verified_lift_rate_per_layout": 1.0,
+              "transport_entries": 71,
+              "empty_transport_entries": 0,
+              "empty_transport_rate": 0.0
+            }
+          }
+        }
+      },
+      "mean_strength_success": 0.8472222222222222,
+      "gained_over_bc": [
+        161300039,
+        161300060,
+        161300108,
+        161300111,
+        161300180,
+        161300192
+      ],
+      "lost_from_bc": [
+        161300003,
+        161300021,
+        161300072,
+        161300120,
+        161300126,
+        161300144,
+        161300165
+      ],
+      "weights_sha256": "67cb7dfb140b581df8295c5140d4518b4448c83fafd380c32340419426878fbf"
+    }
+  },
+  "feedback": {
+    "adaptive_hover": true,
+    "guarded_stages": true,
+    "overlap_handoff": true,
+    "verify_sort_grasp": true
+  },
+  "retry_monitor_sha256": null
+}

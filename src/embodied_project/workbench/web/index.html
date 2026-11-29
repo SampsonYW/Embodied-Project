@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#142b30">
   <title>SO-101 实验工作台</title>
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./course.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -21,6 +22,7 @@
         <a href="#trajectories" data-page="trajectories" aria-current="page"><span class="nav-icon icon-traces" aria-hidden="true"></span>轨迹库</a>
         <a href="#experiments" data-page="experiments"><span class="nav-icon icon-sliders" aria-hidden="true"></span>实验台</a>
         <a href="#results" data-page="results"><span class="nav-icon icon-results" aria-hidden="true"></span>评测复盘</a>
+        <a href="#course" data-page="course"><span class="nav-icon icon-course" aria-hidden="true"></span>课程实验</a>
       </nav>
       <div class="service-info"><span class="service-label">本地服务</span><span id="connection-status" role="status">连接中</span></div>
     </div>
@@ -152,6 +154,18 @@
           <label class="search-field"><span class="search-icon" aria-hidden="true"></span><input id="trash-search" type="search" aria-label="搜索回收站" placeholder="搜索报告或任务"></label></header>
         <div id="trash-list" class="panel-body"></div>
       </section>
+    </section>
+    <section id="page-course" class="page course-page" aria-labelledby="title-course" hidden>
+      <header class="course-heading">
+        <div>
+          <h1 id="title-course">课程实验</h1>
+          <p>按多个随机种子统计整局成功率。画面按评测轨迹重建，可切换前视与腕部相机。</p>
+        </div>
+        <div id="course-summary" class="course-summary" hidden></div>
+      </header>
+      <div id="course-tasks" class="course-tasks" aria-label="课程任务结果" aria-busy="true">
+        <p class="panel empty-state">正在读取课程评测…</p>
+      </div>
     </section>
   </main>
   <dialog id="report-dialog" aria-labelledby="dialog-title">

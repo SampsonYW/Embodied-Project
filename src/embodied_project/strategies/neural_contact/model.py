@@ -143,7 +143,7 @@ def load_actor(path, *, task=None, device="cpu", vision_sha256=None):
                              vision_sha256=vision_sha256)
 
 
-def _load_typed_actor(path, actor_type, artifact_format, schema, *, task, device, vision_sha256):
+def _load_typed_actor(path, actor_type, artifact_format, schema, *, task, device, vision_sha256, actor_selector=None):
     data = torch.load(path, map_location="cpu", weights_only=True)
     if (data.get("format") != artifact_format or data.get("schema") != schema or data.get("task") not in TASKS
             or ("action_contract" in schema and data.get("action_contract") != schema["action_contract"])
@@ -152,7 +152,7 @@ def _load_typed_actor(path, actor_type, artifact_format, schema, *, task, device
             or (vision_sha256 is not None and data.get("vision_sha256") != vision_sha256)):
         raise ValueError("Neural contact artifact metadata or sensor contract mismatch")
     weights = data.pop("actor")
-    actor = actor_type()
+    actor = (actor_selector(data) if actor_selector is not None else actor_type)()
     actor.load_state_dict(weights)
     if any(not torch.isfinite(p).all().item() for p in actor.parameters()):
         raise ValueError("Neural contact artifact contains nonfinite weights")

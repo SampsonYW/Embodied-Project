@@ -1,0 +1,22 @@
+policies:
+  tabletop_geometry: embodied_project.strategies.tabletop.plugin:geometry
+  tabletop_residual: embodied_project.strategies.tabletop.plugin:residual
+  multiview_gru: embodied_project.strategies.multiview.plugin:policy
+  object_gru: embodied_project.strategies.structured.plugin:policy
+  hybrid_grasp: embodied_project.strategies.hybrid.plugin:spec
+  neural_contact: embodied_project.strategies.neural_contact.plugin:spec
+  metric_contact: embodied_project.strategies.metric_contact.plugin:spec
+  metric_stack: embodied_project.strategies.metric_stack.plugin:spec
+  metric_retry: embodied_project.strategies.metric_retry.plugin:spec
+trainers:
+  tabletop_ars: embodied_project.strategies.tabletop.trainer_plugin:trainer
+  tabletop_vision: embodied_project.strategies.tabletop.trainer_plugin:vision_trainer
+  multiview_imitation: embodied_project.strategies.multiview.trainer_plugin:imitation
+  multiview_sac: embodied_project.strategies.multiview.trainer_plugin:reinforcement
+  object_vision: embodied_project.strategies.structured.trainer_plugin:vision
+  object_imitation: embodied_project.strategies.structured.trainer_plugin:imitation
+  object_sac: embodied_project.strategies.structured.trainer_plugin:reinforcement
+  hybrid_grasp_rl: embodied_project.strategies.hybrid.plugin:trainer
+  demonstrated_contact: embodied_project.strategies.hybrid.plugin:contact_trainer
+pose_estimators:
+  outline: embodied_project.perception.outline:spec

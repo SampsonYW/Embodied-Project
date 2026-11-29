@@ -50,3 +50,23 @@ def test_invalid_or_camera_absent_state_abstains_and_clears_vote_history():
     assert gate.update(r,8,26)=="uncertain" and gate.carried_votes==0
     assert gate.update(reading(.055,.050),10,26)=="uncertain"
     assert gate.update(reading(.063,.058),12,26)=="carried"
+
+
+@pytest.mark.parametrize("scenario,expected", [
+    ("attached", "carried"), ("stationary_cube", "uncertain"), ("wrong_pick", "uncertain"),
+    ("empty_jaw", "uncertain"), ("wrist_hidden", "uncertain"), ("front_disagrees", "uncertain"),
+])
+def test_withheld_front_needs_a_matching_grasp_and_sustained_loaded_wrist_motion(scenario, expected):
+    pick = [.34, -.05] if scenario == "wrong_pick" else [.25, -.05]
+    gate = SortGraspCheck("right", pick_xy=pick)
+    def observe(tick, pad_z):
+        cube_z = .015 if scenario == "stationary_cube" else pad_z-.005
+        row = reading(pad_z, cube_z, front=False, wrist=.1 if scenario == "wrist_hidden" else .99,
+                      width=.025 if scenario == "empty_jaw" else .034)
+        row["front_xy"] = np.array([.39, -.05]) if scenario == "front_disagrees" else np.full(2, np.nan)
+        return gate.update(row, tick, 26)
+    assert observe(0, .020) == "uncertain"
+    assert observe(2, .060) == "uncertain"
+    assert observe(4, .065) == "uncertain"
+    assert observe(6, .070) == expected
+    assert gate.diagnostics["last"]["anchored_pick"] == (scenario == "attached")

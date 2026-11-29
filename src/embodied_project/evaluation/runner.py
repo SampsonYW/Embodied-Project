@@ -17,10 +17,10 @@ from embodied_project.tasks import TASKS
 from embodied_project.sim.scenarios import make_environment, red_cube_xy_yaw, task_metadata
 from embodied_project.plugins import describe, provider_metadata
 from embodied_project.workspace import PROJECT_ROOT, new_run_path, write_json
-from .config import configure_suite, plan_suite, read_suite
+from .config import configure_suite, plan_suite, policy_asset_root, read_suite
 from .control import RunControl
 from embodied_project.sim.camera_effects import apply_mounts, image_observation
-from .sampling import scenario_seed
+from .sampling import scenario_seed, world_signature
 from .report import summarize
 from .rollout import play_episode
 
@@ -96,6 +96,7 @@ class EpisodeWorker:
         self.writer_factory = writer_factory
         self.root = root
         self.registry = policies(root)
+        self.pinned = {}
         self.stop_requested = (output / "stop.request").exists
 
     def __call__(self, item):
@@ -105,7 +106,18 @@ class EpisodeWorker:
         row = dict(ep, status="error", metrics={}, steps=0)
         writer = None
         mode = job["recording"]
-        policy_spec = self.registry[job["controller"]]
+        policy_root, registry = self.root, self.registry
+        if "frozen_release" in job:
+            key = (job["frozen_release"]["sha256"],job["task"])
+            if key not in self.pinned:
+                import cv2
+                import torch
+                cv2.setNumThreads(1)
+                torch.set_num_threads(1)
+                policy_root = policy_asset_root(job,self.root)
+                self.pinned[key] = (policy_root,policies(policy_root))
+            policy_root, registry = self.pinned[key]
+        policy_spec = registry[job["controller"]]
         observation_mode = policy_spec.input_mode(job["parameters"])
         effects = ep["perturbation"]
         try:
@@ -121,7 +133,7 @@ class EpisodeWorker:
                                   scene=effects.get("scene"), robot=effects.get("robot"), reserve_rotation=rotated) as env:
                 if cameras:
                     apply_mounts(env, effects.get("mounts", {}))
-                context = PolicyContext(job["task"], seed=ep["seed"], root=self.root,
+                context = PolicyContext(job["task"], seed=ep["seed"], root=policy_root,
                                         cube_pose=partial(red_cube_xy_yaw, env) if observation_mode == "sim_truth" else None)
                 policy = policy_spec.build(context, job["parameters"])
                 parameters = job["parameters"]
@@ -129,8 +141,19 @@ class EpisodeWorker:
                 key = "|".join((job["task"], job["controller"], fingerprint))
                 if job.get("actuation_group"):
                     key = "|".join((job["task"], "paired", job["actuation_group"]))
-                row = _run_episode(ep, env, policy, writer, self.stop_requested, observation_mode=observation_mode,
+                evidence = {}
+                sink = writer
+                if any(case["name"]==ep["case"] and "camera_profile" in case for case in job["cases"]):
+                    def capture(episode, world, step, state, info):
+                        if not step:
+                            evidence["physical_reset_sha256"] = world_signature(world,state,ep["seed"])["sha256"]
+                            evidence["camera_mounts"] = {n:c.local_pose.to_transformation_matrix().tolist()
+                                                         for n,c in world.unwrapped.cameras.items()}
+                        writer(episode,world,step,state,info)
+                    sink = capture
+                row = _run_episode(ep, env, policy, sink, self.stop_requested, observation_mode=observation_mode,
                                    on_demand=on_demand, actuation_key=key)
+                row.update(evidence)
         except Exception as exc:
             row["error"] = f"{type(exc).__name__}: {exc}"
         row.update(replay=None, trajectory=None, observation_source=observation_mode)
@@ -221,12 +244,13 @@ def run_suite(config_path, *, output_dir=None, workers=1, writer_factory=None,
     environment["tasks"] = {job["task"]: task_metadata(job["task"]) for job, _ in batches}
     environment["policies"] = {}
     for job, _ in batches:
-        spec = registry[job["controller"]]
+        policy_root = policy_asset_root(job,root,verify_assets=False)
+        spec = (policies(policy_root) if "frozen_release" in job else registry)[job["controller"]]
         if spec.id not in environment["policies"]:
             environment["policies"][spec.id] = describe(spec) | provider_metadata(spec.id, spec.build)
         if spec.components:
             by_task = environment["policies"][spec.id].setdefault("components", {})
-            by_task[job["task"]] = spec.components(job["task"], job["parameters"], root)
+            by_task[job["task"]] = spec.components(job["task"], job["parameters"], policy_root)
     write_json(output / "environment.json", environment)
     records = []
     workers = min(workers, planned)

@@ -1,0 +1,122 @@
+{
+  "format": 1,
+  "kind": "evaluation",
+  "config": {
+    "jobs": [
+      {
+        "task": "sort",
+        "controller": "metric_contact",
+        "seeds": [
+          267600002,
+          267600005,
+          267600008,
+          267600011,
+          267600014,
+          267600017,
+          267600020,
+          267600023,
+          267600026,
+          267600029,
+          267600032,
+          267600035,
+          267600038,
+          267600041,
+          267600044,
+          267600047,
+          267600050,
+          267600053,
+          267600056,
+          267600059,
+          267600062,
+          267600065,
+          267600068,
+          267600071,
+          267600074,
+          267600077,
+          267600080,
+          267600083,
+          267600086,
+          267600089,
+          267600092,
+          267600095,
+          267600098,
+          267600101,
+          267600104,
+          267600107,
+          267600110,
+          267600113,
+          267600116,
+          267600119,
+          267600122,
+          267600125,
+          267600128,
+          267600131,
+          267600134,
+          267600137,
+          267600140,
+          267600143,
+          267600146,
+          267600149
+        ],
+        "grid": [
+          1,
+          1
+        ],
+        "recording": "trajectory",
+        "parameters": {
+          "artifact": "actors/sort/strong-selected-rl.pt",
+          "sha256": "1908b491bc278df2bdb5412712425f0c0e2ec2f446e7a3c12143428faa35d1a5",
+          "device": "cpu",
+          "feedback": {
+            "adaptive_hover": true,
+            "guarded_stages": true,
+            "overlap_handoff": true,
+            "verify_sort_grasp": true
+          }
+        },
+        "cases": [
+          {
+            "name": "baseline",
+            "label": "正常课程",
+            "camera_profile": "native_course_rgb_nominal_v1",
+            "robot": {
+              "action_noise_std_rad": 0.0
+            }
+          }
+        ],
+        "frozen_release": {
+          "manifest": "outputs/end-to-end-20261129/final/release/deployment.json",
+          "sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f"
+        }
+      }
+    ]
+  },
+  "title": "Sort · 正常课程 · 冻结终评",
+  "created_at": "2026-11-29T16:30:32.001349+00:00",
+  "workers": 1,
+  "selection": {},
+  "parent": null,
+  "planned": 50,
+  "provenance": {
+    "deployment_sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f",
+    "task": "sort",
+    "condition": "normal",
+    "actor_sha256": "1908b491bc278df2bdb5412712425f0c0e2ec2f446e7a3c12143428faa35d1a5",
+    "measured_on": {
+      "packages": {
+        "torch": "2.9.1",
+        "numpy": "1.26.4",
+        "sapien": "3.0.1",
+        "gymnasium": "1.4.0"
+      },
+      "host": "DESKTOP-OSM2DJ0",
+      "system": "Windows"
+    },
+    "source_id": "e~course-release-73ff4fe627ee69d8-sort-normal",
+    "per_episode_camera_recipe": "Native course reset and camera observations",
+    "frozen_release": {
+      "manifest": "outputs/end-to-end-20261129/final/release/deployment.json",
+      "sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f"
+    }
+  }
+}

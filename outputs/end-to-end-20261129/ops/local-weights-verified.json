@@ -1,0 +1,24 @@
+{
+  "utc": "2026-11-29T03:03:11.966167+00:00",
+  "candidate_protocol_sha256": "477589eecedb7b85b0597a87a44d06061430b52b5791c4e58360e533dea2fba3",
+  "runtime_files": 325,
+  "candidate_counts": {
+    "lift": 1,
+    "stack": 5,
+    "sort": 5
+  },
+  "weights": {
+    "rgb-relearn": {
+      "episodes": 576,
+      "updates": 20,
+      "all_checkpoints": 26,
+      "bc_sha256": "8e9b6f038046c62b93128c7c11bc02f29077f088cb09d9bef8ceaebc53caddc4"
+    },
+    "rgb-warm": {
+      "episodes": 288,
+      "updates": 10,
+      "all_checkpoints": 14,
+      "bc_sha256": "afd95dedef28f872396233be203f42bbe8b1a066942b7b07b2aacf6e2f2c3a00"
+    }
+  }
+}

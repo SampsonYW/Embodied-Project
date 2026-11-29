@@ -19,6 +19,8 @@ from embodied_project.strategies.hybrid.sim_teacher import translated_command
 from embodied_project.strategies.metric_contact import policy as coarse
 from embodied_project.strategies.metric_contact import feedback as stage_control
 from embodied_project.strategies.metric_contact.gripper_geometry import attachment_in_gripper
+from embodied_project.strategies.metric_contact.stack_alignment_vision import READY_GAP_M, READY_XY_M
+from embodied_project.strategies.tabletop.acquisition import SETTLE_TICKS
 from embodied_project.strategies.tabletop.geometry import kinematics
 from embodied_project.strategies.tabletop.prior import PAD
 from . import FORMAT
@@ -30,6 +32,8 @@ STEP_M, RADIUS_M = .002, .035
 MIN_TICKS, MAX_TICKS, VOTES, OPEN_TICKS = 8, 40, 3, 30
 RIGHT = ARM_INDEX["right"]
 CAMERAS = ("front", "right_wrist")
+CHECK_TICKS = 4
+RECENTER_TICKS = int(np.ceil(RADIUS_M / STEP_M)) + CHECK_TICKS
 SCHEMA = dict(history=HISTORY, frame_size=FRAME_SIZE, action_dim=ACTION_DIM, step_m=STEP_M,
               radius_m=RADIUS_M, align_ticks=[MIN_TICKS, MAX_TICKS], consecutive_ready=VOTES,
               release_threshold=.5, open_ticks=OPEN_TICKS, raw_observation_xy="red minus green in world metres",
@@ -77,6 +81,26 @@ class LocalActor(nn.Module):
         return action, logp-logdet
 
 
+class OutcomeActor(LocalActor):
+    """Precision actor whose fourth action is a binary request to release."""
+
+    def forward(self, windows):
+        action = super().forward(windows)
+        release = (action[:, 3:] > SCHEMA["release_threshold"]).to(action.dtype)
+        return torch.cat((action[:, :3], 2 * release - 1), dim=1)
+
+    def sample(self, windows):
+        from .outcome_gradient import draw_action
+        from torch.nn import functional as F
+        from math import log
+
+        action, latent, _, score = draw_action(self, windows)
+        cube = latent.tanh()
+        _, ball_logdet = project_cube(cube)
+        tanh_logdet = (2 * (log(2) - latent - F.softplus(-2 * latent))).sum(dim=-1)
+        return action, score - tanh_logdet - ball_logdet
+
+
 def bound_action(raw):
     raw = np.asarray(raw,dtype=np.float32)
     if raw.shape != (ACTION_DIM,) or not np.isfinite(raw).all():
@@ -100,6 +124,18 @@ def apply_increment(current, base, local, action):
     return translated_command("right",current,local,move)
 
 
+def alignment_action(red_minus_green_xy, gap, pending=None):
+    """A bounded XYZ correction from a signed metric error, with optional motion lead."""
+    xy = -np.asarray(red_minus_green_xy, dtype=float)
+    desired_gap = .003 if np.linalg.norm(xy) > .01 else .0005
+    step = .35 * np.r_[xy, desired_gap - gap]
+    if pending is not None:
+        step -= .25 * pending
+    step /= max(STEP_M, np.linalg.norm(step))
+    ready = np.linalg.norm(xy) <= READY_XY_M and abs(gap) <= READY_GAP_M
+    return np.r_[step, 1. if ready else -1.].astype(np.float32)
+
+
 def frame(sense, q, entry, previous_q, current, base, previous_signal, tick, votes):
     q = np.asarray(q,dtype=np.float32)
     rel = np.r_[sense.delta_xy_m,sense.gap_m]
@@ -111,7 +147,10 @@ def frame(sense, q, entry, previous_q, current, base, previous_signal, tick, vot
     array[3:6] = (sense.ready_prob,sense.red_visible_prob,sense.green_visible_prob)
     array[6:9] = (local-PAD)/.03
     array[9:11] = (sense.attachment_valid,1. if sense.attachment_age < 0 else min(1.,sense.attachment_age/50.))
-    array[11:13] = (np.asarray(red[0])-green[0])/.025
+    front_delta = np.asarray(red[0])-green[0]
+    front_available = np.isfinite(front_delta).all()
+    if front_available:
+        array[11:13] = front_delta/.025
     array[13:16] = (np.asarray(red[1])-green[1])/.03
     array[16:22] = q/np.pi
     array[22:28] = (q-entry)/.5
@@ -125,7 +164,11 @@ def frame(sense, q, entry, previous_q, current, base, previous_signal, tick, vot
         array[45:48] = (point(q,local)-point(previous_q,local))/STEP_M
     if not np.isfinite(array).all():
         raise ValueError("Non-finite RGB alignment observation")
-    return np.clip(array,-6.,6.),rel.copy(),local.copy()
+    array = np.clip(array,-6.,6.)
+    if not front_available:
+        # Outside the feature's clipped range. A true aligned pair must still encode (0, 0).
+        array[11:13] = 7.
+    return array,rel.copy(),local.copy()
 
 
 @dataclass(frozen=True)
@@ -261,6 +304,7 @@ class StackPolicy:
         self.release_started = self.forced_release = self.opened_by_vote = False
         self.current = self.base = self.entry = self.endpoint = self.open_start = None
         self.previous_q = self.previous_signal = self.sensed = self.attachment = None
+        self.entry_wait = self.check_ticks = self.support_views = self.settle_ticks = self.recenter_ticks = 0
         self.release_verification = ReleaseVerification()
         self.post_placement = PostPlacement()
         self.frames = deque(maxlen=HISTORY)
@@ -269,12 +313,12 @@ class StackPolicy:
 
     @property
     def control_exhausted(self):
-        return self.mode in ("release","post_place","hold") or (self.mode=="prefix" and self.planner.rejected)
+        return self.mode in ("recenter","release","post_place","hold","aborted") or (self.mode=="prefix" and self.planner.rejected)
 
     def sampling_phase(self):
         if self.mode == "post_place":
             return 8,self.post_placement.tick
-        if self.mode == "align":
+        if self.mode in ("align", "release_check", "recenter"):
             return 6,self.local_steps
         if self.mode == "release" and self.verify_placement:
             return 7,self.release_step
@@ -288,6 +332,41 @@ class StackPolicy:
             return self.release_verification.wants_frame(self.release_step)
         phase,tick = self.sampling_phase()
         return phase==6 or (phase in (2,3,4,5) and tick%2==0)
+
+    def _held_at_entry(self, q):
+        sense = self.sensed
+        relative = sense.metrics["red"][1]
+        attachment = attachment_in_gripper(relative, q[5])
+        return (sense.attachment_valid and sense.red_visible_prob >= .75 and
+                np.linalg.norm(relative) <= .030 and np.linalg.norm(attachment - sense.attachment_local_m) <= .019)
+
+    def _observed_alignment(self):
+        sense = self.sensed
+        return (sense.source == "two_wrists" and min(sense.red_visible_prob, sense.green_visible_prob) >= .75
+                and np.linalg.norm(sense.delta_xy_m) <= READY_XY_M and abs(sense.gap_m) <= READY_GAP_M
+                and np.linalg.norm(sense.base_delta_xy_m) <= .012 and abs(sense.base_gap_m) <= .010)
+
+    def _can_recenter(self, q):
+        sense = self.sensed
+        return (self._held_at_entry(q) and sense.source == "two_wrists" and sense.green_visible_prob >= .75
+                and np.linalg.norm(sense.delta_xy_m) <= RADIUS_M and abs(sense.gap_m) <= RADIUS_M
+                and np.linalg.norm(sense.delta_xy_m - sense.base_delta_xy_m) <= .012
+                and abs(sense.gap_m - sense.base_gap_m) <= .010)
+
+    def _abort(self, reason):
+        self.mode = "aborted"
+        self.diagnostics["control_failure"] = reason
+
+    def _begin_release(self, voted, q, jaw, *, confirmation=None):
+        self.opened_by_vote = voted
+        self.forced_release = not voted and confirmation is None
+        self.mode, self.release_started, self.open_start = "release", True, self.current.copy()
+        self.diagnostics.update(opened_by_vote=voted, forced_release=self.forced_release)
+        if confirmation is not None:
+            self.diagnostics["placement_guard"].update(release_reason=confirmation, aligned_views=self.support_views)
+        if self.verify_placement:
+            self.release_verification.note_intent(self.sensed, q, jaw)
+            self.diagnostics["release_verification"] = self.release_verification.report
 
     @property
     def required_cameras(self):
@@ -315,9 +394,19 @@ class StackPolicy:
             needed = self.prefix.required_cameras
             restricted = camera_observation(obs,{c:obs["images"][c] for c in needed})
             if phase!=6 or tick!=0:
+                retries = getattr(self.planner, "grasp_retries", 0)
                 self.current = np.array(self.prefix(restricted),copy=True)
+                if retries != getattr(self.planner, "grasp_retries", 0):
+                    self.observer.reset()
+                    self.sensed = None
                 self.diagnostics.update({k:v for k,v in self.prefix.diagnostics.items() if k not in ("neural_actions","neural_rgb_updates")})
                 self.diagnostics["prefix_actions"] = int(self.prefix.diagnostics["neural_actions"])
+                return None
+            if getattr(self.planner, "guarded_stages", False) and not self._held_at_entry(q):
+                self.entry_wait += 1
+                self.diagnostics.setdefault("placement_guard", {})["entry_wait_ticks"] = self.entry_wait
+                if self.entry_wait >= CHECK_TICKS:
+                    self._abort("carry_lost_before_placement")
                 return None
             nominal_first = self.planner(restricted)
             if self.planner.rejected or self.current is None:
@@ -352,28 +441,64 @@ class StackPolicy:
             self.votes = self.votes+1 if self.last_action[3]>.5 else 0
             self.local_steps += 1
             self.diagnostics["neural_actions"] = self.local_steps
-            if self.local_steps>=MAX_TICKS or (self.local_steps>=MIN_TICKS and self.votes>=VOTES):
-                self.opened_by_vote = self.local_steps>=MIN_TICKS and self.votes>=VOTES
-                self.forced_release = not self.opened_by_vote
-                self.mode,self.release_started,self.open_start = "release",True,self.current.copy()
-                self.diagnostics.update(opened_by_vote=self.opened_by_vote,forced_release=self.forced_release)
-                if self.verify_placement:
-                    self.release_verification.note_intent(self.sensed,decision.measured,decision.nominal[5])
-                    self.diagnostics["release_verification"] = self.release_verification.report
+            voted = self.local_steps >= MIN_TICKS and self.votes >= VOTES
+            if self.local_steps >= MAX_TICKS or voted:
+                if not getattr(self.planner, "guarded_stages", False):
+                    self._begin_release(voted, decision.measured, decision.nominal[5])
+                else:
+                    self.mode = "release_check"
+                    self.check_ticks = self.support_views = 0
         elif action is not None:
             raise ValueError("Placement action submitted outside the precision phase")
+        elif self.mode == "release_check":
+            self.check_ticks += 1
+            self.support_views = self.support_views + 1 if self._observed_alignment() else 0
+            report = self.diagnostics.setdefault("placement_guard", {})
+            report.update(check_ticks=self.check_ticks, aligned_views=self.support_views)
+            if self.support_views >= 2:
+                voted = self.votes >= VOTES
+                self._begin_release(voted, obs["joint_position"][RIGHT], self.current[RIGHT, 5],
+                                    confirmation="confirmed_vote" if voted else "observed_alignment_at_deadline")
+            elif self.check_ticks >= CHECK_TICKS:
+                if self._can_recenter(obs["joint_position"][RIGHT]):
+                    self.mode = "recenter"
+                elif self.local_steps >= MAX_TICKS:
+                    self._abort("alignment_unconfirmed")
+                else:
+                    self.mode, self.votes = "align", 0
+        elif self.mode == "recenter":
+            q = obs["joint_position"][RIGHT]
+            self.recenter_ticks += 1
+            report = self.diagnostics["placement_guard"]
+            report["recenter_ticks"] = self.recenter_ticks
+            aligned = self._observed_alignment()
+            self.support_views = self.support_views + 1 if aligned else 0
+            if self.support_views >= 2:
+                self._begin_release(False, q, self.current[RIGHT, 5], confirmation="observed_after_correction")
+            elif self.recenter_ticks >= RECENTER_TICKS or not self._can_recenter(q):
+                self._abort("alignment_unconfirmed")
+            elif not aligned:
+                sense = self.sensed
+                # Increment the loaded drive target using the observed error. Resetting it to
+                # measured joints would remove the servo deflection that supports the cube.
+                correction = alignment_action(sense.delta_xy_m, sense.gap_m)
+                self.current[RIGHT] = apply_increment(self.current[RIGHT], self.base[RIGHT], self.attachment, correction)
         elif self.mode == "release":
             self.release_step += 1
-            f = min(self.release_step/OPEN_TICKS,1.)
-            travel = self.endpoint[:5]-self.base[RIGHT,:5]
-            wrist = self.open_start[RIGHT,:5] + f*travel
-            if self.verify_placement:
-                wrist = self.release_verification.wrist_target(self.release_step,wrist,self.open_start[RIGHT,:5]+travel)
-            self.current[RIGHT,:5] = wrist
-            self.current[RIGHT,5] = self.open_start[RIGHT,5]+f*(self.endpoint[5]-self.open_start[RIGHT,5])
-            self.current[RIGHT] = np.clip(self.current[RIGHT],*kinematics("right").limits)
-            if self.verify_placement:
-                self.current[RIGHT] = self.release_verification.correct(self.current[RIGHT])
+            clearance = getattr(self,"clear_release",None)
+            if clearance is not None:
+                self.current[RIGHT] = clearance.command(self,obs["joint_position"][RIGHT])
+            else:
+                f = min(self.release_step/OPEN_TICKS,1.)
+                travel = self.endpoint[:5]-self.base[RIGHT,:5]
+                wrist = self.open_start[RIGHT,:5] + f*travel
+                if self.verify_placement:
+                    wrist = self.release_verification.wrist_target(self.release_step,wrist,self.open_start[RIGHT,:5]+travel)
+                self.current[RIGHT,:5] = wrist
+                self.current[RIGHT,5] = self.open_start[RIGHT,5]+f*(self.endpoint[5]-self.open_start[RIGHT,5])
+                self.current[RIGHT] = np.clip(self.current[RIGHT],*kinematics("right").limits)
+                if self.verify_placement:
+                    self.current[RIGHT] = self.release_verification.correct(self.current[RIGHT])
             if self.release_step==OPEN_TICKS:
                 self.mode = "post_place" if self.recenter_after_release else "hold"
                 if self.recenter_after_release:
@@ -382,6 +507,10 @@ class StackPolicy:
             self.current[RIGHT] = self.post_placement.act(self.current[RIGHT], np.asarray(obs["joint_position"])[RIGHT], self.clock)
             if self.post_placement.phase == "done":
                 self.mode = "hold"
+        elif self.mode == "hold" and getattr(self.planner, "guarded_stages", False):
+            self.settle_ticks += 1
+            if self.settle_ticks >= SETTLE_TICKS:
+                self._abort("motion_complete_without_success")
         self.clock += 1
         self.last_decision = decision
         self._observation = self._decision = None
@@ -450,7 +579,7 @@ def load_actor(path,*,task=None,device="cpu"):
             not meta.get("vision_sha256") or bool(meta.get("alignment"))!=bool(meta.get("alignment_sha256"))):
         raise ValueError("Incompatible Stack precision checkpoint")
     stage_control.recorded_retry_fingerprint(meta)
-    actor = LocalActor()
+    actor = OutcomeActor() if meta["stage"] == "outcome_rloo" else LocalActor()
     actor.load_state_dict(meta.pop("actor"))
     if any(not torch.isfinite(p).all().item() for p in actor.parameters()):
         raise ValueError("Nonfinite precision actor parameters")

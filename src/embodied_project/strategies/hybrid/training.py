@@ -27,16 +27,21 @@ HANDOFF_FRAMES = 3
 PAD_LINKS = {"gripper_link", "moving_jaw_so101_v1_link"}
 
 
-def grasp_contact(sim, cube, fingers):
+def contacting_pads(sim, cube, pads):
+    touched = set()
     for contact in sim.scene.get_contacts():
         a, b = (body.entity for body in contact.bodies)
-        if (a == cube and b in fingers) or (b == cube and a in fingers):
-            if any(np.linalg.norm(point.impulse) > 1e-8 for point in contact.points):
-                return True
-    return False
+        other = b if a == cube else a if b == cube else None
+        if other in pads and any(np.linalg.norm(point.impulse) > 1e-8 for point in contact.points):
+            touched.add(other)
+    return len(touched)
 
 
-def trial(task, policy, seed, noise, stopped=lambda: False, *, record_partial=False, on_reset=None):
+def grasp_contact(sim, cube, fingers):
+    return contacting_pads(sim, cube, fingers) > 0
+
+
+def trial(task, policy, seed, noise, stopped=lambda: False, *, record_partial=False, on_reset=None, handoff_pads=1):
     import sapien
     rng = np.random.default_rng(seed)
     strength = (0., .55, 1.)[seed % 3]
@@ -88,7 +93,7 @@ def trial(task, policy, seed, noise, stopped=lambda: False, *, record_partial=Fa
                 cube = sim.red_cube if arm == "right" else sim.green_cube
                 transform = cube.get_pose().to_transformation_matrix()
                 height = float(transform[2, 3] - sim.task_config.cube_half_size_m * abs(transform[2, :3]).sum())
-                touching = height >= HANDOFF_M and grasp_contact(sim, cube, pads[arm])
+                touching = height >= HANDOFF_M and contacting_pads(sim, cube, pads[arm]) >= handoff_pads
                 streak[arm] = streak[arm]+1 if touching else 0
                 if phase[2] == phase[3]-1 or done or limit:
                     handoff[arm] = height
@@ -107,7 +112,7 @@ def trial(task, policy, seed, noise, stopped=lambda: False, *, record_partial=Fa
                     outside = np.maximum(np.maximum(bounds[:,0]-xy,xy-bounds[:,1]),0.)
                     placement[arm] = dict(offset_m=float(np.linalg.norm(xy-bounds.mean(axis=1))),
                                           outside_target_m=float(np.linalg.norm(outside)),before_release=True)
-            if done or limit:
+            if done or limit or policy.diagnostics.get("control_failure"):
                 success = bool(m["success"])
                 physical = {"peak_m": float(peak)} if task in ("lift", "stack") else {}
                 if task == "stack":

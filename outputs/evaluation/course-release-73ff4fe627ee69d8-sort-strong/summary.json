@@ -1,0 +1,35 @@
+{
+  "planned": 50,
+  "completed": 50,
+  "errors": 0,
+  "interrupted": 0,
+  "pending": 0,
+  "by_case": [
+    {
+      "task": "sort",
+      "case": "strong_observation",
+      "successes": 42,
+      "completed": 50,
+      "errors": 0,
+      "interrupted": 0,
+      "success_rate": 0.84,
+      "paired": 0,
+      "baseline_success_to_failure": 0
+    }
+  ],
+  "by_region": [
+    {
+      "task": "sort",
+      "case": "strong_observation",
+      "cell": [
+        0,
+        0
+      ],
+      "completed": 50,
+      "successes": 42,
+      "errors": 0,
+      "interrupted": 0,
+      "max_cube_bottom_height_m": null
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "training": {
+    "layouts": 384,
+    "zero_decisions": 33,
+    "successes": 216,
+    "exposures": 32451,
+    "phases": {
+      "2": 5603,
+      "3": 5288,
+      "4": 5310,
+      "5": 4602,
+      "6": 9365,
+      "7": 1973,
+      "8": 310
+    }
+  },
+  "validation": {
+    "layouts": 96,
+    "zero_decisions": 11,
+    "successes": 55,
+    "exposures": 7852,
+    "phases": {
+      "2": 1443,
+      "3": 1344,
+      "4": 1275,
+      "5": 1105,
+      "6": 2154,
+      "7": 482,
+      "8": 49
+    }
+  }
+}

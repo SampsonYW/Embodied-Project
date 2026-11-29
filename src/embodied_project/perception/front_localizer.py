@@ -2,10 +2,12 @@
 import json
 from pathlib import Path
 
+import numpy as np
+
 from embodied_project.policy.artifacts import digest
 from embodied_project.strategies.structured.geometry import OBJECTS
 from embodied_project.workspace import PROJECT_ROOT
-from .supervised_front import load_front, predict_supervised
+from .supervised_front import load_front, predict_supervised_batch, single_readings
 
 
 TASK_MANIFEST_FORMAT = 'taskwise_supervised_front_v1'
@@ -19,13 +21,16 @@ class FrontLocalizer:
 
     def predict(self, rgb, colors=None):
         """Return per-color probability and optional XY in world metres from one uint8 HWC RGB."""
+        return single_readings(self.predict_batch(np.asarray(rgb)[None], colors))
+
+    def predict_batch(self, images, colors=None):
+        """Per color return world XY [N,2], probability [N] and acceptance [N]."""
         colors = self.supported_colors if colors is None else tuple(colors)
         if len(set(colors)) != len(colors) or not set(colors).issubset(self.supported_colors):
             raise ValueError(f'Unsupported or duplicate color {colors}. Trained colors: {self.supported_colors}')
         if self.calibrated is None:
-            return predict_supervised(self.networks, rgb, colors)
-        readings = self.calibrated.predict(rgb, colors)
-        return {c: dict(xy=v.xy, probability=v.probability) for c, v in readings.items()}
+            return predict_supervised_batch(self.networks, images, colors)
+        return self.calibrated.predict_batch(images, colors)
 
 
 def load_task_front(manifest, task, device='cpu', *, project_root=PROJECT_ROOT):
@@ -59,7 +64,7 @@ def load_task_front(manifest, task, device='cpu', *, project_root=PROJECT_ROOT):
             net = load_front(path, device)
             if (kind == 'task' and net.fit_tasks != (task,)) or (net.fit_tasks and task not in net.fit_tasks):
                 raise ValueError(f'Checkpoint task {net.fit_tasks} does not match {task}')
-            networks.append(net)
+            networks.append(net.requires_grad_(False))
         else:
             raise ValueError(f'Unknown front-camera model kind {kind}')
     permitted = set(calibrated.colors) if calibrated else set.intersection(*(set(n.supported_colors) for n in networks))

@@ -1,0 +1,461 @@
+{
+  "seeds": [
+    121200000,
+    121200001,
+    121200002,
+    121200003,
+    121200004,
+    121200005,
+    121200006,
+    121200007,
+    121200008,
+    121200009,
+    121200010,
+    121200011,
+    121200012,
+    121200013,
+    121200014,
+    121200015,
+    121200016,
+    121200017,
+    121200018,
+    121200019,
+    121200020,
+    121200021,
+    121200022,
+    121200023
+  ],
+  "policies": {
+    "bc": {
+      "overall": {
+        "layouts": 24,
+        "successes": 15,
+        "rate": 0.625,
+        "verified_lift_handoff": 20,
+        "reached_phase6": 22,
+        "reached_refinement": 22,
+        "still_loaded_at_refinement": 20,
+        "wins_from_loaded": 14,
+        "success_given_loaded": 0.7,
+        "final_supported": 18,
+        "final_stable_released": 22,
+        "voted_release": 10,
+        "forced_release": 0,
+        "no_placement_decision": 2,
+        "stage_feedback": {
+          "grasp_retries": 0,
+          "release_intents": 19,
+          "release_eligible": 17,
+          "release_corrections": 13,
+          "post_placement_checks": 4,
+          "post_placement_attempts": 0,
+          "successes_after_new_pickup": 0
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 8,
+          "successes": 7,
+          "rate": 0.875,
+          "verified_lift_handoff": 8,
+          "reached_phase6": 8,
+          "reached_refinement": 8,
+          "still_loaded_at_refinement": 8,
+          "wins_from_loaded": 7,
+          "success_given_loaded": 0.875,
+          "final_supported": 8,
+          "final_stable_released": 8,
+          "voted_release": 6,
+          "forced_release": 0,
+          "no_placement_decision": 0,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 8,
+            "release_eligible": 8,
+            "release_corrections": 6,
+            "post_placement_checks": 1,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        },
+        "0.55": {
+          "layouts": 8,
+          "successes": 5,
+          "rate": 0.625,
+          "verified_lift_handoff": 7,
+          "reached_phase6": 8,
+          "reached_refinement": 8,
+          "still_loaded_at_refinement": 7,
+          "wins_from_loaded": 5,
+          "success_given_loaded": 0.7142857142857143,
+          "final_supported": 6,
+          "final_stable_released": 7,
+          "voted_release": 2,
+          "forced_release": 0,
+          "no_placement_decision": 0,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 6,
+            "release_eligible": 5,
+            "release_corrections": 5,
+            "post_placement_checks": 1,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        },
+        "1.0": {
+          "layouts": 8,
+          "successes": 3,
+          "rate": 0.375,
+          "verified_lift_handoff": 5,
+          "reached_phase6": 6,
+          "reached_refinement": 6,
+          "still_loaded_at_refinement": 5,
+          "wins_from_loaded": 2,
+          "success_given_loaded": 0.4,
+          "final_supported": 4,
+          "final_stable_released": 7,
+          "voted_release": 2,
+          "forced_release": 0,
+          "no_placement_decision": 2,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 5,
+            "release_eligible": 4,
+            "release_corrections": 2,
+            "post_placement_checks": 2,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        }
+      },
+      "mean_strength_success": 0.625,
+      "vs_bc": {
+        "delta": 0.0,
+        "layout_bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "gains": [],
+        "losses": []
+      },
+      "vs_zero": {
+        "delta": 0.16666666666666666,
+        "layout_bootstrap_95": [
+          -0.041666666666666664,
+          0.375
+        ],
+        "gains": [
+          121200009,
+          121200014,
+          121200017,
+          121200021,
+          121200022,
+          121200023
+        ],
+        "losses": [
+          121200008,
+          121200011
+        ]
+      },
+      "weights_sha256": "d359f6f8866e80e970a4b7b7ec577236b28e80e50070008702b027da55f015f8",
+      "feedback": {
+        "adaptive_hover": true,
+        "guarded_stages": true,
+        "verify_release": true,
+        "recenter_stack": true
+      }
+    },
+    "zero": {
+      "overall": {
+        "layouts": 24,
+        "successes": 11,
+        "rate": 0.4583333333333333,
+        "verified_lift_handoff": 20,
+        "reached_phase6": 22,
+        "reached_refinement": 22,
+        "still_loaded_at_refinement": 20,
+        "wins_from_loaded": 11,
+        "success_given_loaded": 0.55,
+        "final_supported": 17,
+        "final_stable_released": 17,
+        "voted_release": 0,
+        "forced_release": 0,
+        "no_placement_decision": 2,
+        "stage_feedback": {
+          "grasp_retries": 0,
+          "release_intents": 15,
+          "release_eligible": 11,
+          "release_corrections": 4,
+          "post_placement_checks": 5,
+          "post_placement_attempts": 0,
+          "successes_after_new_pickup": 0
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 8,
+          "successes": 5,
+          "rate": 0.625,
+          "verified_lift_handoff": 8,
+          "reached_phase6": 8,
+          "reached_refinement": 8,
+          "still_loaded_at_refinement": 8,
+          "wins_from_loaded": 5,
+          "success_given_loaded": 0.625,
+          "final_supported": 7,
+          "final_stable_released": 7,
+          "voted_release": 0,
+          "forced_release": 0,
+          "no_placement_decision": 0,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 7,
+            "release_eligible": 5,
+            "release_corrections": 2,
+            "post_placement_checks": 2,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        },
+        "0.55": {
+          "layouts": 8,
+          "successes": 4,
+          "rate": 0.5,
+          "verified_lift_handoff": 7,
+          "reached_phase6": 8,
+          "reached_refinement": 8,
+          "still_loaded_at_refinement": 7,
+          "wins_from_loaded": 4,
+          "success_given_loaded": 0.5714285714285714,
+          "final_supported": 5,
+          "final_stable_released": 5,
+          "voted_release": 0,
+          "forced_release": 0,
+          "no_placement_decision": 0,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 5,
+            "release_eligible": 4,
+            "release_corrections": 2,
+            "post_placement_checks": 1,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        },
+        "1.0": {
+          "layouts": 8,
+          "successes": 2,
+          "rate": 0.25,
+          "verified_lift_handoff": 5,
+          "reached_phase6": 6,
+          "reached_refinement": 6,
+          "still_loaded_at_refinement": 5,
+          "wins_from_loaded": 2,
+          "success_given_loaded": 0.4,
+          "final_supported": 5,
+          "final_stable_released": 5,
+          "voted_release": 0,
+          "forced_release": 0,
+          "no_placement_decision": 2,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 3,
+            "release_eligible": 2,
+            "release_corrections": 0,
+            "post_placement_checks": 2,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        }
+      },
+      "mean_strength_success": 0.4583333333333333,
+      "vs_bc": {
+        "delta": -0.16666666666666666,
+        "layout_bootstrap_95": [
+          -0.375,
+          0.041666666666666664
+        ],
+        "gains": [
+          121200008,
+          121200011
+        ],
+        "losses": [
+          121200009,
+          121200014,
+          121200017,
+          121200021,
+          121200022,
+          121200023
+        ]
+      },
+      "vs_zero": {
+        "delta": 0.0,
+        "layout_bootstrap_95": [
+          0.0,
+          0.0
+        ],
+        "gains": [],
+        "losses": []
+      },
+      "weights_sha256": "599b25f6e83f1b12e48b60a43eea2f8d2bb40b6aeee884df643505fbba3f620c",
+      "feedback": {
+        "adaptive_hover": true,
+        "guarded_stages": true,
+        "verify_release": true,
+        "recenter_stack": true
+      }
+    },
+    "rl1-interval-0001": {
+      "overall": {
+        "layouts": 24,
+        "successes": 13,
+        "rate": 0.5416666666666666,
+        "verified_lift_handoff": 20,
+        "reached_phase6": 22,
+        "reached_refinement": 22,
+        "still_loaded_at_refinement": 20,
+        "wins_from_loaded": 13,
+        "success_given_loaded": 0.65,
+        "final_supported": 20,
+        "final_stable_released": 18,
+        "voted_release": 11,
+        "forced_release": 0,
+        "no_placement_decision": 2,
+        "stage_feedback": {
+          "grasp_retries": 0,
+          "release_intents": 17,
+          "release_eligible": 16,
+          "release_corrections": 11,
+          "post_placement_checks": 4,
+          "post_placement_attempts": 0,
+          "successes_after_new_pickup": 0
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 8,
+          "successes": 7,
+          "rate": 0.875,
+          "verified_lift_handoff": 8,
+          "reached_phase6": 8,
+          "reached_refinement": 8,
+          "still_loaded_at_refinement": 8,
+          "wins_from_loaded": 7,
+          "success_given_loaded": 0.875,
+          "final_supported": 8,
+          "final_stable_released": 8,
+          "voted_release": 6,
+          "forced_release": 0,
+          "no_placement_decision": 0,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 8,
+            "release_eligible": 8,
+            "release_corrections": 5,
+            "post_placement_checks": 1,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        },
+        "0.55": {
+          "layouts": 8,
+          "successes": 5,
+          "rate": 0.625,
+          "verified_lift_handoff": 7,
+          "reached_phase6": 8,
+          "reached_refinement": 8,
+          "still_loaded_at_refinement": 7,
+          "wins_from_loaded": 5,
+          "success_given_loaded": 0.7142857142857143,
+          "final_supported": 7,
+          "final_stable_released": 6,
+          "voted_release": 3,
+          "forced_release": 0,
+          "no_placement_decision": 0,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 6,
+            "release_eligible": 5,
+            "release_corrections": 4,
+            "post_placement_checks": 1,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        },
+        "1.0": {
+          "layouts": 8,
+          "successes": 1,
+          "rate": 0.125,
+          "verified_lift_handoff": 5,
+          "reached_phase6": 6,
+          "reached_refinement": 6,
+          "still_loaded_at_refinement": 5,
+          "wins_from_loaded": 1,
+          "success_given_loaded": 0.2,
+          "final_supported": 5,
+          "final_stable_released": 4,
+          "voted_release": 2,
+          "forced_release": 0,
+          "no_placement_decision": 2,
+          "stage_feedback": {
+            "grasp_retries": 0,
+            "release_intents": 3,
+            "release_eligible": 3,
+            "release_corrections": 2,
+            "post_placement_checks": 2,
+            "post_placement_attempts": 0,
+            "successes_after_new_pickup": 0
+          }
+        }
+      },
+      "mean_strength_success": 0.5416666666666666,
+      "vs_bc": {
+        "delta": -0.08333333333333333,
+        "layout_bootstrap_95": [
+          -0.20833333333333334,
+          0.0
+        ],
+        "gains": [],
+        "losses": [
+          121200017,
+          121200023
+        ]
+      },
+      "vs_zero": {
+        "delta": 0.08333333333333333,
+        "layout_bootstrap_95": [
+          -0.125,
+          0.2916666666666667
+        ],
+        "gains": [
+          121200009,
+          121200014,
+          121200021,
+          121200022
+        ],
+        "losses": [
+          121200008,
+          121200011
+        ]
+      },
+      "weights_sha256": "1c536c410c457606e0a57125fd25bf63743798434673234fdf937ed1ba7270ec",
+      "feedback": {
+        "adaptive_hover": true,
+        "guarded_stages": true,
+        "verify_release": true,
+        "recenter_stack": true
+      }
+    }
+  },
+  "full_course": true,
+  "deterministic": true,
+  "feedback": {
+    "adaptive_hover": true,
+    "guarded_stages": true,
+    "verify_release": true,
+    "recenter_stack": true
+  },
+  "retry_monitor_sha256": null,
+  "episodes_sha256": "4c288c3ebfeba2b1cc9a38351dc93271289881c73718b35efb818bd32e25b2c9"
+}

@@ -1,0 +1,36 @@
+{
+  "teacher_probe": {
+    "purpose": "training-only diagnostic; potential corrective imitation on student-visited, physically matched trajectories",
+    "layout_first": 711300002,
+    "count": 16,
+    "stride": 3,
+    "primary_handoff_after_student_decisions": 8,
+    "other_teacher_handoffs": [0,16],
+    "reference": "deterministic placement BC",
+    "positive_followup_signal": {"minimum_paired_rescues":3,"minimum_net_gain":2},
+    "next": "use a fixed teacher handoff's net gain for the expansion decision; a marginal sample may be extended to 36; never use an oracle choice between branches as a deployable score"
+  },
+  "student_alignment_vision": {
+    "training_first":714300000,"training_layouts":72,"validation_first":717300000,"validation_layouts":24,
+    "training_condition":"approximately three quarters full camera perturbation, remainder native cameras, otherwise course physics",
+    "evidence":"time-synchronized features seen by the deployed alignment head, including stage 7 during actual opening",
+    "selection":"supervised validation of held-out layouts before closed-loop selection"
+  },
+  "native_camera_terminal_rl": {
+    "stack_training_domain":[237000000,300000],
+    "sort_training_domain":[240000000,300000],
+    "per_batch_layouts_normal_medium_strong":[2,0,4],
+    "batches_per_task":16,"episodes_per_layout":4,"reward":"full course terminal success",
+    "parent":"original task BC","lr":0.00005,"max_kl":0.02,
+    "nomination_checkpoints":[8,16]
+  },
+  "release_ranking": {
+    "screen_first":{"stack":255300002,"sort":257100002},
+    "layouts_per_condition":48,
+    "conditions":["normal","strong"],
+    "rank":["total_successes_across_conditions","strong_observation_successes","declared_order_bc_first"],
+    "test_set_opening":"once a single release per task and its source and dependencies are frozen",
+    "local_final_policy_rollouts":300,
+    "local_final_workbench_reports":6
+  }
+}

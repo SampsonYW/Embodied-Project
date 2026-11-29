@@ -6,7 +6,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from embodied_project.strategies.control.contract import IMAGE_HW, rgb_views
+from embodied_project.strategies.control.contract import IMAGE_HW, rgb_batch
 from embodied_project.strategies.structured.geometry import OBJECTS
 
 
@@ -76,14 +76,22 @@ class SupervisedFront(nn.Module):
 
 
 @torch.inference_mode()
-def predict_supervised(networks, rgb, colors):
-    frame = torch.from_numpy(rgb_views(("front",), {"front": np.asarray(rgb)})).to(networks[0].xy_center.device)
+def predict_supervised_batch(networks, images, colors):
+    frame = torch.from_numpy(rgb_batch(images)).to(networks[0].xy_center.device)
     outputs = [network(frame) for network in networks]
-    scores = torch.stack([out.visibility[0].sigmoid() for out in outputs]).mean(0).cpu().numpy()
-    positions = torch.stack([out.xy[0] for out in outputs]).mean(0).cpu().numpy()
-    return {color: {"xy": positions[i].copy() if scores[i] >= THRESHOLD else None,
-                    "probability": float(scores[i])}
+    scores = torch.stack([out.visibility.sigmoid() for out in outputs]).mean(0).cpu().numpy()
+    positions = torch.stack([out.xy for out in outputs]).mean(0).cpu().numpy()
+    return {color: (positions[:, i], scores[:, i], scores[:, i] >= THRESHOLD)
             for i, color in enumerate(OBJECTS) if color in colors}
+
+
+def single_readings(batch):
+    return {color: {"xy": xy[0].copy() if accepted[0] else None, "probability": float(probability[0])}
+            for color, (xy, probability, accepted) in batch.items()}
+
+
+def predict_supervised(networks, rgb, colors):
+    return single_readings(predict_supervised_batch(networks, np.asarray(rgb)[None], colors))
 
 
 def load_front(path, device="cpu"):

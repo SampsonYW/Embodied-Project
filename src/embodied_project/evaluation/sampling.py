@@ -1,11 +1,14 @@
 """Materialize each joint test condition from an independent reproducible random stream."""
 from copy import deepcopy
+from dataclasses import asdict
 from hashlib import sha256
+import json
 
 import numpy as np
 
 
 RANGE_NAMES = {"cube_yaw_deg", "front_translation_mm", "front_rotation_deg", "radial_k1", "exposure_ev"}
+NATIVE_CAMERA_PROFILES = {"native_course_rgb_nominal_v1":"normal", "native_course_rgb_full_v1":"strong"}
 
 
 def check_ranges(ranges):
@@ -25,6 +28,11 @@ def scenario_seed(task, seed, cell, stream):
 
 
 def materialize(case, task, seed, cell):
+    if "camera_profile" in case:
+        from embodied_project.strategies.control.observation_conditions import scene_record
+        realized = scene_record(task, seed, NATIVE_CAMERA_PROFILES[case["camera_profile"]])
+        realized["name"] = case["name"]
+        return realized
     realized = deepcopy(case)
     ranges = realized.pop("randomization", None)
     if not ranges:
@@ -47,3 +55,27 @@ def materialize(case, task, seed, cell):
         if name in ranges:
             realized.setdefault("images", {}).setdefault("front", {})[name] = draw(name)
     return realized
+
+
+def world_signature(env, state, seed):
+    """Capture the actual native scene immediately after reset and before any action."""
+    import sapien
+    sim = env.unwrapped
+    cubes, robots = {}, {}
+    for color in ("red", "green"):
+        cube = getattr(sim, color + "_cube", None)
+        if cube is None:
+            continue
+        body = cube.find_component_by_type(sapien.physx.PhysxRigidDynamicComponent)
+        mats = [[shape.physical_material.static_friction, shape.physical_material.dynamic_friction,
+                 shape.physical_material.restitution] for shape in body.collision_shapes]
+        cubes[color] = dict(pose=cube.get_pose().to_transformation_matrix(), mass=body.mass, inertia=body.inertia,
+                            velocity=body.linear_velocity, angular_velocity=body.angular_velocity, materials=mats)
+    for arm, robot in sim.robots.items():
+        art = robot.articulation
+        robots[arm] = dict(base=art.get_root_pose().to_transformation_matrix(), qpos=art.get_qpos(), qvel=art.get_qvel())
+    data = dict(seed=seed, task_settings=asdict(sim.task_config), cubes=cubes, robots=robots,
+                         initial_joints=state["joint_position"], actuator_noise_std_rad=0.)
+    data = json.loads(json.dumps(data,allow_nan=False,default=lambda a:np.asarray(a).tolist()))
+    signature = sha256(json.dumps(data,sort_keys=True,separators=(",",":"),allow_nan=False).encode()).hexdigest()
+    return dict(sha256=signature,state=data)

@@ -12,7 +12,7 @@ from torch import nn
 from torch.nn import functional as F
 
 from embodied_project.policy.artifacts import digest
-from embodied_project.strategies.control.contract import IMAGE_HW, rgb_views
+from embodied_project.strategies.control.contract import IMAGE_HW, rgb_batch
 from embodied_project.strategies.control.recurrent import select_device
 from embodied_project.strategies.grasp_vision import model as lift_vision
 from embodied_project.strategies.grasp_vision.model import GRID_HW, SpatialReadout, ViewFeatures
@@ -23,6 +23,7 @@ from embodied_project.workspace import PROJECT_ROOT, write_json
 
 FORMAT = "metric_contact_task_vision_v1"
 BUNDLE_FORMAT = "metric_contact_vision_bundle_v1"
+CONTROL_FORMAT = "metric_contact_selected_front_wrist_v1"
 ARM_COLORS = {"lift": {"right": ("red",)}, "stack": {"right": ("red", "green")},
               "sort": {"left": ("green",), "right": ("red",)}}
 SCHEMA = {"front": "RGB uint8 HWC to cube center XY in world/table metres",
@@ -156,14 +157,7 @@ def write_bundle(root, checkpoint, output):
 
 
 def _images(values):
-    batch = np.asarray(values)
-    if batch.ndim != 4 or batch.shape[-1] != 3 or batch.dtype != np.uint8 or not len(batch):
-        raise ValueError("Expected one or more uint8 HWC RGB images of the same size")
-    if tuple(batch.shape[1:3]) == IMAGE_HW:
-        data = np.ascontiguousarray(batch.transpose(0, 3, 1, 2))
-    else:
-        data = np.stack([rgb_views(("view",), {"view": image})[0] for image in batch])
-    return torch.from_numpy(data)
+    return torch.from_numpy(rgb_batch(values))
 
 
 class MetricSensor:
@@ -173,7 +167,8 @@ class MetricSensor:
         self.path = (root / bundle).resolve()
         self.bundle_sha256 = digest(self.path)
         spec = json.loads(self.path.read_text(encoding="utf-8"))
-        if spec.get("format") != BUNDLE_FORMAT or spec.get("schema") != SCHEMA:
+        if spec.get("format") != CONTROL_FORMAT and not (
+                spec.get("format") == BUNDLE_FORMAT and spec.get("schema") == SCHEMA):
             raise ValueError("Incompatible metric sensor bundle")
         self.task = spec["task"]
         self.colors, self.arms = task_colors(self.task), tuple(ARM_COLORS[self.task])
@@ -199,6 +194,28 @@ class MetricSensor:
         self.model.load_state_dict(record["network"])
         self.model.requires_grad_(False).to(self.device).eval()
         self.outline_detector = self.model.detector
+        self.selected_front = None
+        if spec["format"] == CONTROL_FORMAT:
+            from embodied_project.perception.front_localizer import load_task_front
+
+            front = spec["front"]
+            manifest = root / front["path"]
+            if digest(manifest) != front["sha256"]:
+                raise ValueError("Selected front manifest SHA256 mismatch")
+            self.selected_front = load_task_front(manifest, self.task, self.device, project_root=root)
+            if self.selected_front.supported_colors != self.colors:
+                raise ValueError(f"Front and wrist bundles disagree on {self.task} colors")
+            split_path = self.path.parent / front["layout_ranges"]
+            if digest(split_path) != front["layout_ranges_sha256"]:
+                raise ValueError("Selected front layout receipt SHA256 mismatch")
+            ranges = json.loads(split_path.read_bytes())
+            for split in ("training", "validation"):
+                used = set(self.split_seeds[split])
+                for first, last in ranges[split]:
+                    used.update(range(first, last + 1))
+                if self.selected_front.calibrated is not None:
+                    used.update(self.selected_front.calibrated.split_seeds[split])
+                self.split_seeds[split] = sorted(used)
 
     @torch.inference_mode()
     def encode_views(self, images_HWC):
@@ -206,6 +223,7 @@ class MetricSensor:
 
     @torch.inference_mode()
     def front_encoded(self, features, colors):
+        """Native XY of the frozen base, including inputs expected by its auxiliary heads."""
         colors = tuple(colors)
         if not set(colors).issubset(self.colors):
             raise ValueError(f"Unavailable colors {colors} in the {self.task} front view")
@@ -227,9 +245,25 @@ class MetricSensor:
         return {c: (position, logit.sigmoid()) for c, (position, logit) in result.items()}
 
     @torch.inference_mode()
+    def front_xy_batch(self, images, colors, *, encoded=None):
+        """Control XY in metres. Two NaNs mark an abstention, independently for each exposure/color."""
+        if self.selected_front is None:
+            features = self.encode_views(images) if encoded is None else encoded
+            return {c: v.cpu().numpy() for c, v in self.front_encoded(features, colors).items()}
+        calibrated = self.selected_front.calibrated
+        if encoded is not None and calibrated is not None and calibrated.base.checkpoint_sha256 == self.checkpoint_sha256:
+            readings = calibrated.predict_encoded(encoded, colors)
+        else:
+            readings = self.selected_front.predict_batch(images, colors)
+        output = {}
+        for color, (xy, probability, accepted) in readings.items():
+            if not np.isfinite(probability).all() or not np.isfinite(xy[accepted]).all():
+                raise ValueError(f"Nonfinite selected front prediction for {color}")
+            output[color] = np.where(accepted[:, None], xy, np.nan)
+        return output
+
     def estimate_xy(self, rgb_HWC, colors):
-        predictions = self.front_encoded(self.encode_views(np.asarray(rgb_HWC)[None]), colors)
-        return {c: value[0].cpu().numpy() for c, value in predictions.items()}
+        return {c: xy[0] for c, xy in self.front_xy_batch(np.asarray(rgb_HWC)[None], colors).items()}
 
     @torch.inference_mode()
     def measure_batch(self, fronts, wrists, q_rad6, arm):
@@ -237,10 +271,10 @@ class MetricSensor:
             raise ValueError(f"Unavailable {arm} wrist in {self.task}")
         if len(fronts) != len(wrists):
             raise ValueError("Expected paired front/wrist images")
-        front_xy = self.front_encoded(self.encode_views(fronts), ARM_COLORS[self.task][arm])
+        front_xy = self.front_xy_batch(fronts, ARM_COLORS[self.task][arm])
         wrist = self.wrist_encoded(self.encode_views(wrists), q_rad6, arm)
-        result = {c: (front_xy[c], *values) for c, values in wrist.items()}
-        return {c: tuple(value.cpu().numpy() for value in values) for c, values in result.items()}
+        return {c: (front_xy[c], relative.cpu().numpy(), probability.cpu().numpy())
+                for c, (relative, probability) in wrist.items()}
 
     def measure(self, front_rgb_HWC, wrist_rgb_HWC, q_rad6, arm):
         batch = self.measure_batch(np.asarray(front_rgb_HWC)[None], np.asarray(wrist_rgb_HWC)[None],

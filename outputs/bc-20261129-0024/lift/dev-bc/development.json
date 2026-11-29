@@ -1,0 +1,217 @@
+{
+  "seeds": [
+    121100000,
+    121100001,
+    121100002,
+    121100003,
+    121100004,
+    121100005,
+    121100006,
+    121100007,
+    121100008,
+    121100009,
+    121100010,
+    121100011,
+    121100012,
+    121100013,
+    121100014,
+    121100015,
+    121100016,
+    121100017,
+    121100018,
+    121100019,
+    121100020,
+    121100021,
+    121100022,
+    121100023
+  ],
+  "reference": "bc",
+  "deterministic": true,
+  "episodes_sha256": "cb40f3e7861b683e24f04bb5bea5cf9ddfb5637e5ba934f7c266562ab60b70ef",
+  "policies": {
+    "bc": {
+      "overall": {
+        "layouts": 24,
+        "successes": 24,
+        "rate": 1.0,
+        "rejected": 0,
+        "no_neural_action": 0,
+        "final_supported": null,
+        "final_stable_and_released": null,
+        "red_in_target": null,
+        "green_in_target": null,
+        "arms": {
+          "right": {
+            "reached_close": 24,
+            "two_fingers_at_close": 24,
+            "verified_lift": 24,
+            "first_verified_lifts": 23,
+            "first_verified_lift_rate_per_layout": 0.9583333333333334
+          }
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 8,
+          "successes": 8,
+          "rate": 1.0,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": null,
+          "red_in_target": null,
+          "green_in_target": null,
+          "arms": {
+            "right": {
+              "reached_close": 8,
+              "two_fingers_at_close": 8,
+              "verified_lift": 8,
+              "first_verified_lifts": 8,
+              "first_verified_lift_rate_per_layout": 1.0
+            }
+          }
+        },
+        "0.55": {
+          "layouts": 8,
+          "successes": 8,
+          "rate": 1.0,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": null,
+          "red_in_target": null,
+          "green_in_target": null,
+          "arms": {
+            "right": {
+              "reached_close": 8,
+              "two_fingers_at_close": 8,
+              "verified_lift": 8,
+              "first_verified_lifts": 8,
+              "first_verified_lift_rate_per_layout": 1.0
+            }
+          }
+        },
+        "1.0": {
+          "layouts": 8,
+          "successes": 8,
+          "rate": 1.0,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": null,
+          "red_in_target": null,
+          "green_in_target": null,
+          "arms": {
+            "right": {
+              "reached_close": 8,
+              "two_fingers_at_close": 8,
+              "verified_lift": 8,
+              "first_verified_lifts": 7,
+              "first_verified_lift_rate_per_layout": 0.875
+            }
+          }
+        }
+      },
+      "mean_strength_success": 1.0,
+      "gained_over_bc": [],
+      "lost_from_bc": [],
+      "weights_sha256": "64b9ee59f6fb352a75c3919a492c29737d9f82b976ffbb78a8762e9cdb1dd49c"
+    },
+    "nominal": {
+      "overall": {
+        "layouts": 24,
+        "successes": 23,
+        "rate": 0.9583333333333334,
+        "rejected": 0,
+        "no_neural_action": 0,
+        "final_supported": null,
+        "final_stable_and_released": null,
+        "red_in_target": null,
+        "green_in_target": null,
+        "arms": {
+          "right": {
+            "reached_close": 24,
+            "two_fingers_at_close": 23,
+            "verified_lift": 23,
+            "first_verified_lifts": 22,
+            "first_verified_lift_rate_per_layout": 0.9166666666666666
+          }
+        }
+      },
+      "by_strength": {
+        "0.0": {
+          "layouts": 8,
+          "successes": 8,
+          "rate": 1.0,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": null,
+          "red_in_target": null,
+          "green_in_target": null,
+          "arms": {
+            "right": {
+              "reached_close": 8,
+              "two_fingers_at_close": 8,
+              "verified_lift": 8,
+              "first_verified_lifts": 8,
+              "first_verified_lift_rate_per_layout": 1.0
+            }
+          }
+        },
+        "0.55": {
+          "layouts": 8,
+          "successes": 8,
+          "rate": 1.0,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": null,
+          "red_in_target": null,
+          "green_in_target": null,
+          "arms": {
+            "right": {
+              "reached_close": 8,
+              "two_fingers_at_close": 8,
+              "verified_lift": 8,
+              "first_verified_lifts": 8,
+              "first_verified_lift_rate_per_layout": 1.0
+            }
+          }
+        },
+        "1.0": {
+          "layouts": 8,
+          "successes": 7,
+          "rate": 0.875,
+          "rejected": 0,
+          "no_neural_action": 0,
+          "final_supported": null,
+          "final_stable_and_released": null,
+          "red_in_target": null,
+          "green_in_target": null,
+          "arms": {
+            "right": {
+              "reached_close": 8,
+              "two_fingers_at_close": 7,
+              "verified_lift": 7,
+              "first_verified_lifts": 6,
+              "first_verified_lift_rate_per_layout": 0.75
+            }
+          }
+        }
+      },
+      "mean_strength_success": 0.9583333333333334,
+      "gained_over_bc": [],
+      "lost_from_bc": [
+        121100015
+      ],
+      "weights_sha256": "a3df5f7834ed472bb7380f353ae39dda548d2474c50e2843cf5f0afe1e3a3a3f"
+    }
+  },
+  "feedback": {
+    "adaptive_hover": true,
+    "guarded_stages": true,
+    "verify_grasp": true
+  },
+  "retry_monitor_sha256": "df8d6d57132b7d401d7b778d5c84fc6097d9147bf3a3a00f9e4c482afbc7f5cf"
+}

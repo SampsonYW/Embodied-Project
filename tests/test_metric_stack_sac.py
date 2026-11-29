@@ -48,12 +48,12 @@ class FakePhysics:
 
 
 class StackSacTests(unittest.TestCase):
-    def collect_scripted_tail(self,success):
+    def collect_scripted_tail(self,success,policy_instance=None):
         actor = policy.LocalActor().eval()
         source = sampler.StackSampler.__new__(sampler.StackSampler)
         source.actor,source.version,source.device = actor,0,torch.device("cpu")
         source.stop_file = None
-        source.policy = FakePolicy()
+        source.policy = policy_instance or FakePolicy()
         source.env = SimpleNamespace(unwrapped=SimpleNamespace(max_episode_steps=7,red_cube=object()))
         source.pads = {"right":set()}
         source.gamma,source.shaping_weight=.9,0.
@@ -73,6 +73,19 @@ class StackSacTests(unittest.TestCase):
             self.assertEqual(summary["success"],success)
             self.assertEqual(summary["course_timeout"],not success)
             self.assertEqual(summary["final_transition_steps"],5)
+
+    def test_stage_failure_is_absorbing_and_retains_executed_tail_rewards(self):
+        class Aborting(FakePolicy):
+            def act(self, obs, action=None):
+                command = super().act(obs, action)
+                if self.i == 5:
+                    self.diagnostics["control_failure"] = "alignment_unconfirmed"
+                return command
+        rows, summary = self.collect_scripted_tail(False, Aborting())
+        self.assertEqual(rows[-1][-2:], (0., 3))
+        self.assertEqual(summary["steps"], 5)
+        self.assertTrue(summary["terminated"])
+        self.assertFalse(summary["course_timeout"])
 
     def test_four_action_replay_and_actor_critics_really_update(self):
         torch.manual_seed(51)
@@ -105,6 +118,20 @@ class StackSacTests(unittest.TestCase):
         self.assertEqual(counts["layouts"],3)
         self.assertAlmostEqual(counts["rate"],1/3)
         self.assertEqual(counts["success_given_loaded"],1.)
+
+    def test_online_demonstration_penalty_matches_the_imitation_release_boundary(self):
+        from embodied_project.strategies.metric_stack.supervision import action_loss
+
+        torch.manual_seed(15)
+        windows = torch.randn(8, policy.HISTORY, policy.FRAME_SIZE)
+        target = torch.zeros(8, 4)
+        target[:, 3] = -1
+        target[:2, 3] = 1
+        learner = sac.Learner(policy.LocalActor(), .001, .01, .02, .25)
+        expected = action_loss(learner.actor, windows, target, .25).detach()
+        batch = (windows, torch.zeros_like(target), torch.zeros(8), windows, torch.zeros(8))
+        result = learner.update(batch, (windows, target), demo_positive=.25)
+        torch.testing.assert_close(result[2], expected)
 
     def test_trainer_publishes_and_resumes_the_four_dimensional_full_state(self):
         with TemporaryDirectory() as folder:

@@ -1,0 +1,227 @@
+{
+  "environment_steps": 60314,
+  "episodes": 288,
+  "successes": 163,
+  "optimizer_updates": 10,
+  "actor_decisions": 4236,
+  "algorithm": "outcome_rloo",
+  "batches": 12,
+  "elapsed": 620.8359981019748,
+  "checkpoints": {
+    "initial": {
+      "file": "actor-initial.pt",
+      "artifact_sha256": "fe153c80ccb26ef040fb7bb14e35acf2b2fb9f4e5d8ce532a4000a4f23268a1a",
+      "weights_sha256": "74e4a1617a219cadcef625b9023f61caca54d017847a7dbe65108b16b113bfda",
+      "elapsed": 0.026634212001226842,
+      "optimizer_updates": 0,
+      "lifetime": {
+        "environment_steps": 0,
+        "episodes": 0,
+        "successes": 0,
+        "optimizer_updates": 0,
+        "actor_decisions": 0
+      }
+    },
+    "batch-0001": {
+      "file": "actor-batch-0001.pt",
+      "artifact_sha256": "77de8a36a4a21422ddefcd6dcc760b24bd76acf854d142319cb436a77dd11db6",
+      "weights_sha256": "3d7a8f54b7b9bf119d5eeb49d9f6aed4a462269f80b399769109354aa3dc3ca0",
+      "elapsed": 59.7203954430297,
+      "optimizer_updates": 1,
+      "lifetime": {
+        "environment_steps": 4966,
+        "episodes": 24,
+        "successes": 14,
+        "optimizer_updates": 1,
+        "actor_decisions": 377
+      }
+    },
+    "batch-0002": {
+      "file": "actor-batch-0002.pt",
+      "artifact_sha256": "c3bf35f6c81b04fb4709716edb82da599acfb35dfe8be4e94771a788aed1da9e",
+      "weights_sha256": "443dc8fcc5a6cf79133797ef2794974a3d04ff16ff6c8f984f7058f720d31aea",
+      "elapsed": 111.50760369305499,
+      "optimizer_updates": 2,
+      "lifetime": {
+        "environment_steps": 9678,
+        "episodes": 48,
+        "successes": 29,
+        "optimizer_updates": 2,
+        "actor_decisions": 653
+      }
+    },
+    "batch-0003": {
+      "file": "actor-batch-0003.pt",
+      "artifact_sha256": "2cfeb5f2e15ca8468501c7b9a8fb433006ccac063d1a36b4a3a53c86f686f181",
+      "weights_sha256": "b80decb53957ffab0d12e9b43e3e501e3029af0eb9be9b34018b3a4f5b8feb00",
+      "elapsed": 175.1012584400596,
+      "optimizer_updates": 3,
+      "lifetime": {
+        "environment_steps": 14927,
+        "episodes": 72,
+        "successes": 41,
+        "optimizer_updates": 3,
+        "actor_decisions": 983
+      }
+    },
+    "batch-0004": {
+      "file": "actor-batch-0004.pt",
+      "artifact_sha256": "2940cdd8ad35e947e1b0d8279bb4ec329b2f805ce403b1ad7e42f372c8ef1103",
+      "weights_sha256": "68e836308798f1874843edce96f3f4919541a6a9d474140812cc1ee23c9a78d0",
+      "elapsed": 233.54872390907258,
+      "optimizer_updates": 4,
+      "lifetime": {
+        "environment_steps": 20121,
+        "episodes": 96,
+        "successes": 59,
+        "optimizer_updates": 4,
+        "actor_decisions": 1254
+      }
+    },
+    "batch-0005": {
+      "file": "actor-batch-0005.pt",
+      "artifact_sha256": "e110255d4f353c67d5a3f3a58c2134f5b36f6cd3afc2960c9cc7e312102a6c1e",
+      "weights_sha256": "0731e4d682e6e8494d5bb161baedbf90c11abe24aed4b5c81237ccddeab57bb3",
+      "elapsed": 282.9336936220061,
+      "optimizer_updates": 5,
+      "lifetime": {
+        "environment_steps": 25100,
+        "episodes": 120,
+        "successes": 72,
+        "optimizer_updates": 5,
+        "actor_decisions": 1771
+      }
+    },
+    "middle": {
+      "file": "actor-middle.pt",
+      "artifact_sha256": "c4446c433c48a92a3aa4afcbcacd6c4c3fdbd94a92e78fe85ada4ee23078ff0c",
+      "weights_sha256": "d704332c1f9ddfdf1d85e245f3b7b099a5a0c460119567cad59592827b2db0a6",
+      "elapsed": 330.98986586905085,
+      "optimizer_updates": 6,
+      "lifetime": {
+        "environment_steps": 30238,
+        "episodes": 144,
+        "successes": 84,
+        "optimizer_updates": 6,
+        "actor_decisions": 2204
+      }
+    },
+    "batch-0006": {
+      "file": "actor-batch-0006.pt",
+      "artifact_sha256": "809dfbaa517668e318b7bff96259f768e929c0cea84303c77fd736bf9d3ab901",
+      "weights_sha256": "d704332c1f9ddfdf1d85e245f3b7b099a5a0c460119567cad59592827b2db0a6",
+      "elapsed": 331.0015589640243,
+      "optimizer_updates": 6,
+      "lifetime": {
+        "environment_steps": 30238,
+        "episodes": 144,
+        "successes": 84,
+        "optimizer_updates": 6,
+        "actor_decisions": 2204
+      }
+    },
+    "batch-0007": {
+      "file": "actor-batch-0007.pt",
+      "artifact_sha256": "19c21b156ca4de1b20b4c67d1c06c98ca641cc7685a6d77e8cbb8bfdef7311a1",
+      "weights_sha256": "5a9b21deb24cee3aec3511f4951379e307ae22874e313cc8fb45f0e0df8d337d",
+      "elapsed": 377.8128470489755,
+      "optimizer_updates": 7,
+      "lifetime": {
+        "environment_steps": 35158,
+        "episodes": 168,
+        "successes": 98,
+        "optimizer_updates": 7,
+        "actor_decisions": 2567
+      }
+    },
+    "batch-0008": {
+      "file": "actor-batch-0008.pt",
+      "artifact_sha256": "d50a6c5f556b0092b8d442671ec1d9b2852c33833358bf981c4a19cbd320dc4a",
+      "weights_sha256": "03f9e575a82e73b0458d545694afc4b5c48fa5ef79b9da82700a7fd0c97259a6",
+      "elapsed": 426.40370888402686,
+      "optimizer_updates": 8,
+      "lifetime": {
+        "environment_steps": 40104,
+        "episodes": 192,
+        "successes": 109,
+        "optimizer_updates": 8,
+        "actor_decisions": 2873
+      }
+    },
+    "batch-0009": {
+      "file": "actor-batch-0009.pt",
+      "artifact_sha256": "746c55cb2da961de9b4d72a80c4fb3ed1e1e8e6ba210a4dc01f2b6439350a519",
+      "weights_sha256": "2d3e61d31572c60ad8646e2edd25d679c205753abf42d95b3146e1a31517392f",
+      "elapsed": 476.64188953803387,
+      "optimizer_updates": 9,
+      "lifetime": {
+        "environment_steps": 45284,
+        "episodes": 216,
+        "successes": 124,
+        "optimizer_updates": 9,
+        "actor_decisions": 3270
+      }
+    },
+    "batch-0010": {
+      "file": "actor-batch-0010.pt",
+      "artifact_sha256": "6d4dc94fafc5ba159e358ec65716193f0d7873b46b6a777cb95b4e731450951e",
+      "weights_sha256": "8ce9889bda62e8e473eeac8889b018f7d2079edcf6c1bb2e9f4c80377d9af5ee",
+      "elapsed": 520.4214440690121,
+      "optimizer_updates": 10,
+      "lifetime": {
+        "environment_steps": 50375,
+        "episodes": 240,
+        "successes": 131,
+        "optimizer_updates": 10,
+        "actor_decisions": 3679
+      }
+    },
+    "batch-0011": {
+      "file": "actor-batch-0011.pt",
+      "artifact_sha256": "a85516a57a74882aa5a32027b515aeaff462964f0c242e729d98e7c043e616b8",
+      "weights_sha256": "8ce9889bda62e8e473eeac8889b018f7d2079edcf6c1bb2e9f4c80377d9af5ee",
+      "elapsed": 579.7637866360601,
+      "optimizer_updates": 10,
+      "lifetime": {
+        "environment_steps": 55824,
+        "episodes": 264,
+        "successes": 147,
+        "optimizer_updates": 10,
+        "actor_decisions": 4092
+      }
+    },
+    "final": {
+      "file": "actor-final.pt",
+      "artifact_sha256": "be55c50ba841c2a99cee7175e4deea6a3aa6861e28d3092fe70695d15957f5c5",
+      "weights_sha256": "8ce9889bda62e8e473eeac8889b018f7d2079edcf6c1bb2e9f4c80377d9af5ee",
+      "elapsed": 619.6149428660283,
+      "optimizer_updates": 10,
+      "lifetime": {
+        "environment_steps": 60314,
+        "episodes": 288,
+        "successes": 163,
+        "optimizer_updates": 10,
+        "actor_decisions": 4236
+      }
+    }
+  },
+  "lifetime": {
+    "environment_steps": 60314,
+    "episodes": 288,
+    "successes": 163,
+    "optimizer_updates": 10,
+    "actor_decisions": 4236
+  },
+  "continuation": null,
+  "optimizer_initialization": "fresh_adam_from_bc",
+  "optimizer_state": {
+    "file": "optimizer-final.pt",
+    "sha256": "bd6715628da647a47cc2ae3801b515759ef591fc4611806493d3cae1c46a9aa9",
+    "format": "stack_outcome_adam_v1"
+  },
+  "parameters_changed": true,
+  "recent_collection_success": 0.5625,
+  "episodes_sha256": "ac59f2ecd6154bb4a6cddf504d489bd9777584fdc1c2e1b6de9c9cfbef6058bd",
+  "metrics_sha256": "48682ae8adc916725694f3fccd2a7a390dcdedfd049264ba427a15423ef1536f",
+  "config_sha256": "86617ea50ad577447c66fcd0cdae5a2386d79b8ad08c11dfd501b38bd09c631d"
+}

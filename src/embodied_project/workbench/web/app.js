@@ -5,6 +5,7 @@ import {api, byId, notice, setupDirectories} from "./ui.js";
 import {createLibrary} from "./library.js";
 import {createMonitor} from "./monitor.js";
 import {createResults} from "./results.js";
+import {showCourseResults} from "./course.js";
 
 const sections = [...document.querySelectorAll("[data-page]")];
 let page, view, reportView, library, composer, monitor, results, management;
@@ -46,7 +47,10 @@ async function route() {
   try {
     const [path, query] = location.hash.slice(1).split("?");
     const [key, id, other] = path.split("/").map(decodeURIComponent);
-    if (key === "results" || key === "trash") {
+    if (key === "course") {
+      showPage("course");
+      await showCourseResults();
+    } else if (key === "results" || key === "trash") {
       showPage("results");
       reportView=key;
       byId("active-reports").hidden=key!=="results";

@@ -16,25 +16,18 @@ from embodied_project.strategies.metric_contact import policy as coarse
 from embodied_project.strategies.metric_contact import feedback as stage_control
 from embodied_project.strategies.metric_contact.imitation import atomic_npz
 from embodied_project.strategies.metric_contact.stack_place_probe import branch_snapshot, compare_prefix, observation
-from embodied_project.strategies.neural_contact.sampler import EpisodeSampler
+from embodied_project.strategies.neural_contact.sampler import EpisodeSampler, contacting_pads
 from embodied_project.workspace import PROJECT_ROOT, write_json
 from . import policy
 from .sampler import original_policy, prefix_feedback
 
 
-METHOD = "oracle_placement_world_increment_v1"
+METHOD = "oracle_placement_relative_pose_increment_v3"
 
 
-def expert_action(red_minus_green_xy, gap, measured, nominal, attachment):
-    """The observation has red minus green. The commanded motion points from red toward green."""
-    xy = -np.asarray(red_minus_green_xy,dtype=float)
-    desired_gap = .003 if np.linalg.norm(xy)>.01 else .0005
-    target_error = np.r_[xy,desired_gap-float(gap)]
-    pending = policy.point(nominal,attachment)-policy.point(measured,attachment)
-    step = .35*target_error-.25*pending
-    step /= max(policy.STEP_M,np.linalg.norm(step))
-    ready = np.linalg.norm(xy)<=.0055 and abs(gap)<=.003
-    return np.r_[step,1. if ready else -1.].astype(np.float32)
+def expert_action(red_minus_green_xy, gap, measured=None, nominal=None, attachment=None):
+    """Use cube displacement for the label. Older callers may also supply the loaded gripper's servo state."""
+    return policy.alignment_action(red_minus_green_xy, gap)
 
 
 def truth(sim):
@@ -60,7 +53,8 @@ def initialize(args,source,signature):
     # Each top-level controller owns its own retry state. Never attach a second monitor on the shared prefix.
     meta.pop("feedback",None)
     meta.pop("retry_monitor_sha256",None)
-    _sampler = EpisodeSampler(args.root,meta,args.device,.99,args.noise,0,None)
+    _sampler = EpisodeSampler(args.root,meta,args.device,.99,args.noise,0,None,
+                              observation_only=getattr(args,"observation_only",False))
     _sampler.actor.load_state_dict(prefix.state_dict())
     _fine = policy.wrap_prefix(_sampler.policy,policy.LocalActor().to(args.device).eval(),alignment)
     _student = stage_control.apply(_fine,"stack",args.root,args.feedback,precision=True,retry_monitor_sha256=args.retry_monitor_sha256)
@@ -76,6 +70,7 @@ def episode(seed,mode,split):
     policy_used.reset()
     prefix = dict(commands=[],snapshot=None)
     rows = []
+    entry_pads = None
     recorder = None
     if args.alignment_data and mode=="expert":
         from embodied_project.strategies.metric_contact.stack_alignment_data import AlignmentRecorder
@@ -86,29 +81,33 @@ def episode(seed,mode,split):
             phase,tick = original_phase[1:3] if original_phase else (7,0)
         else:
             phase,tick = _fine.sampling_phase()
-        if original_phase and original_phase[1:3] == (6,0) and prefix["snapshot"] is None:
-            prefix["snapshot"] = branch_snapshot(sim,state)
         obs = observation(sampler,state,case,policy_used.required_cameras)
         if recorder is not None and phase in (2,3,4,5,6,7,8) and all(c in obs["images"] for c in policy.CAMERAS):
             recorder.capture(sim,state,obs["images"]["front"],obs["images"]["right_wrist"],phase,tick,step=t)
         if mode=="original_bc":
             command = policy_used(obs)
+            entered = bool(original_phase and original_phase[1:3] == (6,0) and not policy_used.planner.rejected)
         else:
             decision = student.prepare(obs)
+            entered = decision is not None
             if decision is None:
                 command = student.act(obs)
             elif mode=="zero":
                 command = student.act(obs,action=np.zeros(4,np.float32))
             else:
+                if entry_pads is None:
+                    entry_pads = contacting_pads(sim, sim.red_cube, sampler.pads["right"])
                 xy,gap = truth(sim)
-                action = expert_action(xy,gap,decision.measured,decision.nominal,_fine.attachment)
+                action = expert_action(xy,gap)
                 command = student.act(obs,action=action)
                 rows.append((decision.window,student.last_action.copy(),np.r_[xy,gap],decision.tick,
                              decision.measured,decision.nominal,command[policy.RIGHT].copy()))
-        if prefix["snapshot"] is None:
+        if entered and prefix["snapshot"] is None:
+            prefix["snapshot"] = branch_snapshot(sim,state)
+        elif prefix["snapshot"] is None:
             prefix["commands"].append(command[policy.RIGHT].copy())
         state,_,done,truncated,result = physics.step(command)
-        if done or truncated:
+        if done or truncated or policy_used.diagnostics.get("control_failure"):
             break
     success = bool(result["success"])
     if recorder is not None:
@@ -121,10 +120,12 @@ def episode(seed,mode,split):
                 forced_release=student.forced_release if mode!="original_bc" else None,
                 center_error_m=float(result["center_offset_m"]),supported=bool(result["stack_supported"]),
                 stable=bool(result["stable"]),robot_contact=bool(result["robot_contact"]),
-                course_streak=int(result["success_streak"]),qualified=bool(success and rows) if mode=="expert" else False)
+                course_streak=int(result["success_streak"]),entry_pads=entry_pads,
+                qualified=bool(success and rows and entry_pads == 2))
     if (prefix_feedback(args.feedback) if mode=="original_bc" else args.feedback):
         info["stage_feedback"] = stage_control.diagnostics(policy_used)
-        if info["stage_feedback"].get("post_placement", {}).get("attempted"):
+        if (info["stage_feedback"].get("post_placement", {}).get("attempted") or
+                info["stage_feedback"].get("placement_guard", {}).get("recenter_ticks", 0)):
             info["qualified"] = False
     return info,rows,prefix
 
@@ -148,7 +149,21 @@ def collect_one(job):
     return info
 
 
+def collection_seeds(first,count,observation_only):
+    if not observation_only:
+        return list(range(first,first+count))
+    if first % 3:
+        raise ValueError("Native BC collection must start with a normal camera seed (divisible by 3)")
+    # Match the final native RL mixture: one normal and two independently randomized full-camera layouts.
+    return [first+6*(i//3)+(0,2,5)[i%3] for i in range(count)]
+
+
 def run(args):
+    native=getattr(args,"observation_only",False)
+    if args.noise is None:
+        args.noise=0. if native else DEFAULT_ACTION_NOISE_STD_RAD
+    if native and args.noise!=0.:
+        raise ValueError("Native camera-only BC collection requires unperturbed actuation")
     if min(args.train_layouts,args.validation_layouts,args.workers)<1 or args.training_controls<0 or args.noise<0:
         raise ValueError("Invalid collection counts or actuator noise")
     args.root = args.root.resolve()
@@ -159,13 +174,21 @@ def run(args):
     controls = stage_control.control_fields("stack",prefix_meta,getattr(args,"feedback",None),precision=True,
                                            retry_monitor_sha256=getattr(args,"retry_monitor_sha256",None))
     args.feedback,args.retry_monitor_sha256 = controls["feedback"],controls.get("retry_monitor_sha256")
-    trains = list(range(args.train_seed,args.train_seed+args.train_layouts))
-    val = list(range(args.validation_seed,args.validation_seed+args.validation_layouts))
+    if getattr(args, "bc_vision", None) is not None:
+        expected = dict(controls, feedback=prefix_feedback(args.feedback))
+        if (prefix_meta["stage"] != "metric_physical_bc" or prefix_meta["vision_sha256"] != digest(args.root/args.bc_vision)
+                or not stage_control.same_recorded_controls(expected, prefix_meta)):
+            raise ValueError("Stack placement requires the contact BC with the specified vision and grasp controls")
+    trains = collection_seeds(args.train_seed,args.train_layouts,native)
+    val = collection_seeds(args.validation_seed,args.validation_layouts,native)
     if min(trains+val)<0 or set(trains)&set(val):
         raise ValueError("Training and validation require nonnegative disjoint layout seeds")
     meta = dict(format=policy.FORMAT,action_contract=policy.FORMAT,**source,method=METHOD,noise_std_rad=args.noise,
                 schema=policy.SCHEMA,teacher_source_sha256=digest(__file__),policy_source_sha256=digest(policy.__file__),
                 **controls,original_prefix_feedback=prefix_feedback(args.feedback))
+    if native:
+        meta.update(observation_only=True,physical_distribution="native_course_camera_only",
+                    camera_layout_mix=dict(normal=1,strong=2))
     signature = json.dumps(meta,sort_keys=True)
     if (out/"protocol.json").exists():
         prior = json.loads((out/"protocol.json").read_text(encoding="utf-8"))
@@ -183,7 +206,7 @@ def run(args):
         else:
             write_json(manifest,meta)
     meta.update(training_seeds=trains,validation_seeds=val,training_controls=args.training_controls,
-                qualification="official success after precision placement without a second pickup; entire layouts split",
+                qualification="two pads touching red at precision entry, course success without pre-release recentering or post-release regrasp, whole layouts split",
                 teacher="privileged red-green displacement and support gap, applied with the student's RGB/q attachment")
     write_json(out/"protocol.json",meta)
     jobs,missing = [],[]
@@ -268,6 +291,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root",type=Path,default=PROJECT_ROOT)
     p.add_argument("--prefix",type=Path,required=True)
+    p.add_argument("--bc-vision",type=Path,help="Require a physical BC prefix fitted with this vision bundle and grasp feedback")
     p.add_argument("--alignment",type=Path,help="Optional frozen alignment observer checkpoint")
     p.add_argument("--alignment-data",type=Path,help="Save alignment recorder views from all expert trajectories")
     p.add_argument("--recorder-only",action="store_true",help="Collect all alignment data; skip paired control runs and the BC cache")
@@ -279,7 +303,8 @@ def main():
     p.add_argument("--training-controls",type=int,default=8)
     p.add_argument("--workers",type=int,default=4)
     p.add_argument("--device",choices=("cpu","cuda"),default="cuda")
-    p.add_argument("--noise",type=float,default=DEFAULT_ACTION_NOISE_STD_RAD)
+    p.add_argument("--noise",type=float)
+    p.add_argument("--observation-only",action="store_true",help="Original course physics with normal or full-perturbation cameras")
     stage_control.cli(p)
     args = p.parse_args()
     if args.recorder_only and not args.alignment_data:

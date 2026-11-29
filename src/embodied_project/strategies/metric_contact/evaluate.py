@@ -1,10 +1,11 @@
 """Compare frozen metric contact policies on paired layouts and select on development results."""
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import closing
+from functools import partial
 from hashlib import sha256
 import json
 from multiprocessing import get_context
-from multiprocessing.util import Finalize
 from pathlib import Path
 
 import numpy as np
@@ -23,6 +24,7 @@ from .frozen_actor import freeze_actor, shared_retry_pin, verify_publication
 
 
 STRENGTHS = (0., .55, 1.)
+TRAINED_STAGES = ("sac", "outcome_rloo")
 COURSE_CASES = [
     {"name": "baseline", "robot": {"action_noise_std_rad": .003}},
     {"name": "combined_random", "randomization": {"cube_yaw_deg": [-45,45], "front_translation_mm": [-7,7],
@@ -31,18 +33,27 @@ COURSE_CASES = [
 ]
 
 
-def _record(label, path, task, reference, *, stage=None, updates=None):
+def _record(label, path, task, reference, *, stage=None, updates=None, source_bc_sha256=None, environment_steps=None,
+            parent_actor_sha256=None):
     path = path.resolve()
     actor, meta = policy.load_actor(path, task=task, device="cpu")
     if any(meta[k] != reference[k] for k in ("schema", "vision_sha256", "planner_sha256", "camera_stride")):
         raise ValueError(f"Unmatched planner, metric vision or neural observation {path}")
     if stage is not None and meta["stage"] != stage:
         raise ValueError(f"Unexpected training stage for {path}")
+    expected_parent = parent_actor_sha256 or source_bc_sha256
+    if expected_parent is not None and meta.get("parent_sha256") != expected_parent:
+        raise ValueError(f"Checkpoint has a different source BC or training parent at {path}")
     if label == "nominal" and any(torch.count_nonzero(p).item() for p in actor.mean.parameters()):
         raise ValueError("Nominal control must issue exactly zero deterministic residual")
-    return dict(label=label, path=str(path), sha256=digest(path), weights_sha256=actor_hash(actor),
-                stage=meta["stage"], optimizer_updates=updates, artifact_feedback=stage_control.settings(task,meta.get("feedback")),
-                retry_monitor_sha256=stage_control.recorded_retry_fingerprint(meta))
+    record = dict(label=label, path=str(path), sha256=digest(path), weights_sha256=actor_hash(actor),
+                  stage=meta["stage"], optimizer_updates=updates, artifact_feedback=stage_control.settings(task,meta.get("feedback")),
+                  retry_monitor_sha256=stage_control.recorded_retry_fingerprint(meta))
+    if source_bc_sha256 is not None:
+        record.update(source_bc_sha256=source_bc_sha256, environment_steps=environment_steps)
+        if parent_actor_sha256 is not None:
+            record["parent_actor_sha256"] = parent_actor_sha256
+    return record
 
 
 def _snapshots(folder):
@@ -61,6 +72,13 @@ def _snapshots(folder):
     return records
 
 
+def run_contract(config):
+    stage = config.get("algorithm", "sac")
+    if stage not in TRAINED_STAGES:
+        raise ValueError(f"Unknown contact training algorithm {stage!r}")
+    return (stage, config) if stage == "outcome_rloo" else (stage, config["resume_contract"])
+
+
 def candidates(bc, nominal, runs, task, meta, names=(), short_hashes=()):
     initial = _record("bc", bc, task, meta, stage="metric_physical_bc")
     records = [initial, _record("nominal", nominal, task, meta, stage="metric_nominal")]
@@ -68,25 +86,48 @@ def candidates(bc, nominal, runs, task, meta, names=(), short_hashes=()):
     unseen_names, unseen_hashes = set(names), set(short_hashes)
     for index, folder in enumerate(runs, 1):
         config = json.loads((folder / "config.json").read_bytes())
-        if config["task"] != task or config["resume_contract"].get("source_bc_sha256") != initial["sha256"]:
+        stage, contract = run_contract(config)
+        if config["task"] != task or contract.get("source_bc_sha256") != initial["sha256"]:
             raise ValueError(f"Incorrect BC lineage in {folder}")
-        domains.append((config["seed_start"], config["seed_span"]))
+        outcome = stage == "outcome_rloo"
+        if outcome and (contract.get("action_contract") != meta["format"] or
+                any(contract.get(k) != meta[k] for k in ("vision_sha256", "planner_sha256", "camera_stride"))):
+            raise ValueError(f"Outcome training used a different contact action, vision, or planner in {folder}")
+        own_domain = (config["seed_start"], config["seed_span"])
+        inherited = [tuple(d) for d in config.get("training_seed_domains", [])] if outcome else []
+        domains.extend(d for d in (own_domain, *inherited) if d not in domains)
+        previous = config.get("continuation") if outcome else None
+        parent = previous["final_actor_sha256"] if previous else None
+        if outcome and config.get("initial_actor_sha256", initial["sha256"]) != (parent or initial["sha256"]):
+            raise ValueError(f"Outcome training parent receipt differs in {folder}")
         shots = _snapshots(folder)
-        for name, row in sorted(shots.items(), key=lambda pair:pair[1]["elapsed"]):
+        ordered = sorted(shots.items(),key=lambda pair:pair[1]["lifetime"]["environment_steps"] if outcome else pair[1]["elapsed"])
+        for name, row in ordered:
             path = folder / row["file"]
-            label = f"run-{index}-{name}"
+            label = f"outcome_rloo-{index}-{name}" if outcome else f"run-{index}-{name}"
             matches = set(names).intersection((name, row["file"], label, f"{index}:{name}", str(path)))
             if (names or short_hashes) and not matches and row["artifact_sha256"] not in short_hashes:
                 continue
             unseen_names -= matches
             unseen_hashes.discard(row["artifact_sha256"])
             total_updates = row["lifetime"]["optimizer_updates"]
-            frozen = _record(label, path, task, meta, stage="sac", updates=total_updates)
+            if outcome and (total_updates <= 0 or row.get("optimizer_updates", total_updates) <= 0):
+                continue
+            frozen = _record(label, path, task, meta, stage=stage, updates=total_updates,
+                             source_bc_sha256=initial["sha256"] if outcome else None,
+                             parent_actor_sha256=parent,
+                             environment_steps=row["lifetime"].get("environment_steps"))
             if frozen["sha256"] != row["artifact_sha256"] or frozen["weights_sha256"] != row["weights_sha256"]:
                 raise ValueError(f"Published checkpoint fingerprints disagree for {path}")
+            if outcome:
+                if (frozen["artifact_feedback"] != stage_control.settings(task, contract.get("feedback")) or
+                        frozen["retry_monitor_sha256"] != stage_control.recorded_retry_fingerprint(contract)):
+                    raise ValueError(f"Outcome checkpoint stage controls differ from the training receipt in {folder}")
+                if frozen["weights_sha256"] in (initial["weights_sha256"], contract.get("initial_weights_sha256")):
+                    continue
             records.append(frozen)
     if unseen_names or unseen_hashes:
-        raise ValueError(f"Requested checkpoints absent from the published SAC runs: {sorted(unseen_names | unseen_hashes)}")
+        raise ValueError(f"Requested checkpoints absent from the published training runs: {sorted(unseen_names | unseen_hashes)}")
     return records, domains
 
 
@@ -97,11 +138,26 @@ def distinct(records):
     return list(unique.values())
 
 
-def split_seeds(dev_first, dev_count, test_first, test_count, course_first, course_count):
+def layout_seeds(first, count, *, strong_only=False):
+    if strong_only:
+        first += (2-first)%3
+        return list(range(first, first+3*count, 3))
+    return list(range(first, first+count))
+
+
+def recorded_dev_strong_only(protocol):
+    enabled = protocol.get("dev_strong_only", False)
+    seeds = protocol["development"]
+    if enabled and seeds and seeds != layout_seeds(seeds[0], len(seeds), strong_only=True):
+        raise ValueError("Strong-only development receipt has inconsistent layout seeds")
+    return enabled
+
+
+def split_seeds(dev_first, dev_count, test_first, test_count, course_first, course_count, *, dev_strong_only=False):
     if min(dev_first, test_first, course_first, course_count, dev_count) < 0 or test_count < 1:
         raise ValueError("Expected nonnegative layout starts and positive development and strong counts")
-    dev = list(range(dev_first, dev_first+dev_count))
-    strong = [test_first+(2-test_first)%3+3*i for i in range(test_count)]
+    dev = layout_seeds(dev_first, dev_count, strong_only=dev_strong_only)
+    strong = layout_seeds(test_first, test_count, strong_only=True)
     course = list(range(course_first, course_first+course_count))
     if len(set(dev+strong+course)) != len(dev)+len(strong)+len(course):
         raise ValueError("Development, independent full-strength and course layout seeds must be disjoint")
@@ -114,6 +170,8 @@ def check_excluded(root, task, meta, bc_protocol, domains, seeds):
     if (receipt["action_contract"] != meta["format"] or any(receipt[k] != meta[k] for k in
             ("task", "vision_sha256", "planner_sha256", "camera_stride"))):
         raise ValueError("BC layout receipt does not describe this frozen actor")
+    if digest(root/f"configs/policies/{task}.json") != meta["planner_sha256"]:
+        raise ValueError("The current coarse planner differs from the frozen BC")
     fitted = set(receipt["training_seeds"]) | set(receipt["validation_seeds"])
     sensor = MetricSensor(root, policy.detector_path(root, meta), device="cpu")
     if sensor.task != task:
@@ -126,6 +184,7 @@ def check_excluded(root, task, meta, bc_protocol, domains, seeds):
 
 class AuditSampler(EpisodeSampler):
     """Audit physical conditions after reset without passing state labels to either network."""
+    record_transport_contacts = True
 
     def collect_audit(self, job, candidate, recording, **kwargs):
         self.recording = recording if recording and recording.weights_sha256 == candidate["weights_sha256"] else None
@@ -166,36 +225,33 @@ class FrozenPair:
                 raise ValueError(f"Frozen input changed: {item['path']}")
             actor, _ = policy.load_actor(item["path"], task=meta["task"], device="cpu")
             self.weights.append({k:v.detach().cpu().numpy() for k,v in actor.state_dict().items()})
-        self.sampler = AuditSampler(root, meta, device, DEFAULT_GAMMA[meta["task"]], .003, .5, stop_file)
+        self.new_sampler = partial(AuditSampler, root, meta, device, DEFAULT_GAMMA[meta["task"]], .003, .5, stop_file)
 
     def run(self, seed):
         episodes = []
         for version, (item, weights) in enumerate(zip(self.records, self.weights, strict=True)):
-            transitions, row = self.sampler.collect_audit((version, weights, seed, seed, float("inf"), False),
-                                                          item, self.recording)
+            sampler = self.new_sampler()
+            with closing(sampler.env):
+                transitions, row = sampler.collect_audit((version, weights, seed, seed, float("inf"), False),
+                                                         item, self.recording)
+                condition = sampler.condition
             if row["partial"] or row["stochastic"] or row["censored"] or len(transitions) != row["decisions"]:
                 raise ValueError(f"Incomplete or stochastic evaluation on {seed}")
             if transitions and transitions[-1][4] != 0:
                 raise ValueError(f"Final action on course layout {seed} incorrectly bootstraps")
-            condition = self.sampler.condition
             if episodes:
                 previous = episodes[0]["condition"]
                 if previous["sha256"] != condition["sha256"]:
                     raise ValueError(f"Unmatched physical randomization on {seed}")
                 for field in ("cubes", "joints"):
                     np.testing.assert_allclose(previous[field], condition[field], atol=1e-6, rtol=0)
-            episodes.append(dict(row, condition=condition, weights_sha256=item["weights_sha256"],
+            episodes.append(dict(row, condition=condition, stage=item["stage"], weights_sha256=item["weights_sha256"],
                                  checkpoint=item["label"], strength=STRENGTHS[seed%3]))
         return episodes
-
-    def close(self):
-        self.sampler.env.close()
-
 
 def _initialize(*args):
     global _pair
     _pair = FrozenPair(*args)
-    Finalize(_pair, _pair.close, exitpriority=10)
 
 
 def _collect(seed):
@@ -218,13 +274,32 @@ def episode_counts(rows, task):
                 verified_lift=sum(e.get("lift",{}).get("two_finger_held",False) for e in events),
                 reached_lower=len(lowers), median_lower_xy_error_mm=float(1000*np.median(lowers)) if lowers else None,
                 reached_release=sum("release" in e for e in events))
-    return dict(layouts=len(rows), successes=success, rate=success/len(rows) if rows else None,
+        first_held = 0
+        transport = []
+        for row in rows:
+            earlier = [a for a in row.get("superseded_grasps", []) if a["arm"] == arm]
+            attempts = [a.get("stage_events", {}) for a in earlier] + [row.get("stage_events", {}).get(arm, {})]
+            first_lift = ((earlier[0] if earlier else row).get("lift_handoff") if task == "lift"
+                          else attempts[0].get("lift"))
+            first_held += bool(first_lift and first_lift["two_finger_held"])
+            transport.extend(a["transport_entry"]["fingers"] for a in attempts if "transport_entry" in a)
+        arms[arm].update(first_verified_lifts=first_held,
+                         verified_lift_rate_per_layout=arms[arm]["verified_lift"]/len(rows) if rows else None,
+                         first_verified_lift_rate_per_layout=first_held/len(rows) if rows else None)
+        if task != "lift":
+            arms[arm].update(transport_entries=len(transport), empty_transport_entries=transport.count(0),
+                             empty_transport_rate=transport.count(0)/len(transport) if transport else None)
+    result = dict(layouts=len(rows), successes=success, rate=success/len(rows) if rows else None,
         rejected=sum(r["planner_rejection"] is not None for r in rows), no_neural_action=sum(not r["decisions"] for r in rows),
         final_supported=sum(r["supported"] for r in rows) if task=="stack" else None,
         final_stable_and_released=sum(bool(r["final_stable"]) and not r["final_robot_contact"] for r in rows)
             if task!="lift" else None,
         red_in_target=sum(r["final_red_in_target"] for r in rows) if task=="sort" else None,
         green_in_target=sum(r["final_green_in_target"] for r in rows) if task=="sort" else None, arms=arms)
+    if task == "sort":
+        for color in ("red", "green"):
+            result[color+"_in_target_rate_per_layout"] = result[color+"_in_target"]/len(rows) if rows else None
+    return result
 
 
 def physical_split(root, output, meta, records, seeds, device, workers, *, report=None, stop_file=None, recording=None):
@@ -243,10 +318,7 @@ def physical_split(root, output, meta, records, seeds, device, workers, *, repor
                 stream.flush()
         if workers == 1:
             runner = FrozenPair(*options)
-            try:
-                consume(map(runner.run, seeds))
-            finally:
-                runner.close()
+            consume(map(runner.run, seeds))
         else:
             with ProcessPoolExecutor(workers, mp_context=get_context("spawn"), initializer=_initialize, initargs=options) as pool:
                 consume(pool.map(_collect, seeds))
@@ -262,8 +334,9 @@ def physical_split(root, output, meta, records, seeds, device, workers, *, repor
         lost = [r["seed"] for r in rows if not r["success"] and reference[r["seed"]]]
         stats[item["label"]] = dict(overall=episode_counts(rows, meta["task"]), by_strength=levels,
             mean_strength_success=float(np.mean(levels_observed)), gained_over_bc=gained, lost_from_bc=lost,
-            weights_sha256=item["weights_sha256"])
-    write_json(output, dict(seeds=seeds, reference="bc", deterministic=True, episodes_sha256=digest(log), policies=stats,
+            stage=item["stage"], weights_sha256=item["weights_sha256"])
+    write_json(output, dict(seeds=seeds, reference="bc", deterministic=True, fresh_scene_per_candidate=True,
+                            episodes_sha256=digest(log), policies=stats,
                             feedback=meta.get("feedback",{}),retry_monitor_sha256=meta.get("retry_monitor_sha256")))
     return stats
 
@@ -275,7 +348,7 @@ def rank(item, scores):
 
 
 def select(records, scores):
-    rl = [item for item in records if item["stage"]=="sac" and item["optimizer_updates"]>0]
+    rl = [item for item in records if item["stage"] in TRAINED_STAGES and item["optimizer_updates"]>0]
     # Python max is stable. The frozen BC then nominal precede updates, and earlier updates win exact ties.
     return max(records, key=lambda r: rank(r,scores)), max(rl, key=lambda r: rank(r,scores)) if rl else None
 
@@ -289,6 +362,7 @@ def development_source(source, bc, nominal, meta):
     else:
         raise FileNotFoundError(f"Expected an existing development run or its evaluation receipt: {source}")
     protocol = json.loads((folder/"protocol.json").read_bytes())
+    recorded_dev_strong_only(protocol)
     data = json.loads((folder/"development.json").read_bytes())
     selection = json.loads((folder/"selection.json").read_bytes())
     records = protocol["candidates"]
@@ -302,7 +376,8 @@ def development_source(source, bc, nominal, meta):
         raise ValueError(f"Development evidence, task or reference control mismatch at {folder}")
     scores = data["policies"]
     for row in records:
-        if scores[row["label"]]["weights_sha256"] != row["weights_sha256"]:
+        outcome = scores[row["label"]]
+        if outcome["weights_sha256"] != row["weights_sha256"] or outcome.get("stage",row["stage"]) != row["stage"]:
             raise ValueError(f"Development scores have a different actor fingerprint at {folder}")
     best, best_rl = select(records, scores)
     if selection["selected"] != best or selection["best_rl"] != best_rl:
@@ -317,7 +392,7 @@ def development_source(source, bc, nominal, meta):
 def shortlist(records, scores, count):
     by_run = {}
     for item in records:
-        if item["stage"] == "sac" and item["optimizer_updates"] > 0:
+        if item["stage"] in TRAINED_STAGES and item["optimizer_updates"] > 0:
             run = item["label"].split("-",2)[1]
             by_run.setdefault(run, []).append(item)
     chosen = []
@@ -332,7 +407,9 @@ def shortlist(records, scores, count):
 def frozen_copy(folder, name, row, task, meta, selection):
     if row is None:
         return None
-    copy = _record(row["label"], folder/name, task, meta, stage=row["stage"], updates=row["optimizer_updates"])
+    copy = _record(row["label"], folder/name, task, meta, stage=row["stage"], updates=row["optimizer_updates"],
+                   source_bc_sha256=row.get("source_bc_sha256"), environment_steps=row.get("environment_steps"),
+                   parent_actor_sha256=row.get("parent_actor_sha256"))
     key = "selected" if name=="selected.pt" else "best_rl"
     return verify_publication(copy,row,selection,key,meta["feedback"],meta.get("retry_monitor_sha256"))
 
@@ -360,7 +437,7 @@ def shared_controls(task, reference, runs, prior_sources, requested, pinned=None
     profiles = []
     for run in runs:
         config = json.loads((run / "config.json").read_bytes())
-        profiles.append(config["resume_contract"])
+        profiles.append(run_contract(config)[1])
     for source in prior_sources:
         folder = source if source.is_dir() else source.parent
         profiles.append(json.loads((folder / "protocol.json").read_bytes()))
@@ -414,8 +491,9 @@ def run(args):
                             selection_sha256=digest(folder/"selection.json")))
     domains = sorted(set(domains) | inherited_domains)
     course_first = args.course_first if args.course_first is not None else args.test_first+3*args.test_count+100000
+    dev_strong_only = recorded_dev_strong_only(prior) if args.final_from else getattr(args,"dev_strong_only",False)
     dev, strong, course = split_seeds(args.dev_first,0 if args.final_from else args.dev_count,
-                                      args.test_first,args.test_count,course_first,args.course_count)
+                                      args.test_first,args.test_count,course_first,args.course_count,dev_strong_only=dev_strong_only)
     exposures = dev if args.development_only else dev+strong+course
     if previously_seen.intersection(exposures):
         raise ValueError("Independent ranking or final layouts overlap previously opened screening or evaluation layouts")
@@ -429,11 +507,13 @@ def run(args):
     check_excluded(root, args.task, meta, receipt, domains, exposures)
     output.mkdir(parents=True, exist_ok=False)
     write_json(output/"protocol.json", dict(task=args.task, bundle_sha256=meta["vision_sha256"], bc_protocol_sha256=digest(receipt),
-        training_seed_domains=domains, candidates=records, development=dev, independent_strong=strong, independent_course=course,
+        training_seed_domains=domains, candidates=records, development=dev, dev_strong_only=dev_strong_only,
+        independent_strong=strong, independent_course=course,
         feedback=meta["feedback"],retry_monitor_sha256=meta.get("retry_monitor_sha256"),
         sources=sources, previously_exposed_layouts=sorted(previously_seen), final_from_frozen_ranking=bool(args.final_from),
         frozen_selected=winner, frozen_best_rl=best_rl,
         development_only=args.development_only, evaluation_action_noise_rad=.003, diagnostic_shaping_gamma=DEFAULT_GAMMA[args.task],
+        fresh_scene_per_candidate=True,
         verified_lift="At handoff the designated cube bottom is at least 50 mm above the table, with both designated pads in contact for 3 or more consecutive control ticks",
         scoring="Equal weight per observed perturbation strength, tie by full-strength success, then BC, nominal and earlier checkpoints"))
     if args.final_from:
@@ -466,17 +546,18 @@ def main(argv=None):
     p.add_argument("--bc", type=Path, required=True)
     p.add_argument("--nominal", type=Path, help="Defaults to nominal.pt beside the BC checkpoint")
     p.add_argument("--bc-protocol", type=Path, help="Defaults to protocol.json beside the BC checkpoint")
-    p.add_argument("--run", type=Path, action="append", default=[], help="SAC run directory; repeat for more runs or segments")
+    p.add_argument("--run", type=Path, action="append", default=[], help="SAC or outcome RLOO training directory, repeat for more runs")
     p.add_argument("--checkpoint", action="append", default=[],
                    help="Published checkpoint name or RUN_INDEX:name, e.g. 1:interval-0004. Repeat or comma-separate")
     p.add_argument("--shortlist", type=Path, action="append", default=[],
                    help="An earlier, completed screening directory on the common small development set; repeat for branches")
-    p.add_argument("--shortlist-top", type=int, default=3, help="Distinct trained snapshots kept per screened SAC run")
+    p.add_argument("--shortlist-top", type=int, default=3, help="Distinct trained snapshots kept per screened run")
     p.add_argument("--final-from", type=Path, help="Use a completed ranking's frozen selected.pt and best-rl.pt directly")
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--root", type=Path, default=PROJECT_ROOT)
     p.add_argument("--dev-first", type=int, default=18000000)
     p.add_argument("--dev-count", type=int, default=24)
+    p.add_argument("--dev-strong-only", action="store_true", help="Use only full-strength layouts for development selection")
     p.add_argument("--test-first", type=int, default=19000000)
     p.add_argument("--test-count", type=int, default=32)
     p.add_argument("--course-first", type=int)

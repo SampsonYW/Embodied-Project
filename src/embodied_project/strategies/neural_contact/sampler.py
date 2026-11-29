@@ -16,8 +16,8 @@ from embodied_project.conventions import ARM_INDEX
 from embodied_project.sim.camera_effects import apply_mounts, image_observation
 from embodied_project.sim.scenarios import make_environment
 from embodied_project.strategies.control.contract import Contract
-from embodied_project.strategies.control.simulation import PhysicsEpisode, sample_case, shaped_reward
-from embodied_project.strategies.hybrid.training import HANDOFF_FRAMES, HANDOFF_M, PAD_LINKS, grasp_contact
+from embodied_project.strategies.control.simulation import Case, PhysicsEpisode, sample_case, shaped_reward
+from embodied_project.strategies.hybrid.training import HANDOFF_FRAMES, HANDOFF_M, PAD_LINKS, contacting_pads, grasp_contact
 from embodied_project.strategies.metric_contact import FORMAT as METRIC_FORMAT
 from . import model as direct_model
 
@@ -35,8 +35,8 @@ class MotionClock:
         advertised = policy.planner.motion_phase
         decision = policy.prepare(observation)
         self.phase = getattr(policy, "last_motion_phase", advertised)
-        if self.task == "sort":
-            by_arm = policy.diagnostics.get("sort_grasp", {})
+        if self.task == "sort" or (self.task == "stack" and "stack_grasp" in policy.diagnostics):
+            by_arm = policy.diagnostics.get(self.task + "_grasp", {})
             counts = {arm: by_arm[arm]["retries"] for arm in ARM_INDEX
                       if arm in by_arm and "retries" in by_arm[arm]}
         else:
@@ -138,7 +138,7 @@ class LiftEvents:
         self.single_clear = self.double_clear = self.double_contact = 0
         self.close = self.handoff = self.end = None
 
-    def observe(self, step, phase, metrics, fingers, terminal, truncated):
+    def observe(self, step, phase, metrics, fingers, terminal, truncated, control_failure=None):
         height = float(metrics["cube_bottom_height_m"])
         clear = height >= float(metrics["required_clearance_m"])
         self.single_clear = self.single_clear+1 if clear and fingers >= 1 else 0
@@ -155,24 +155,16 @@ class LiftEvents:
             self.close = data
         if index == 3 and last:
             self.handoff = dict(data, observed_at="scheduled_lift_end")
-        if terminal or truncated:
-            self.end = dict(data, reason="course_success" if terminal else "time_limit")
+        if terminal or truncated or control_failure:
+            self.end = dict(data, reason="course_success" if terminal and metrics["success"] else control_failure or "time_limit")
             if self.handoff is None and (terminal or index == 3):
                 self.handoff = dict(data, observed_at="early_course_success" if terminal else "interrupted_lift")
 
 
-def contacting_pads(sim, cube, pads):
-    touched = set()
-    for contact in sim.scene.get_contacts():
-        a, b = (body.entity for body in contact.bodies)
-        other = b if a==cube else a if b==cube else None
-        if other in pads and any(np.linalg.norm(point.impulse)>1e-8 for point in contact.points):
-            touched.add(other)
-    return len(touched)
-
-
 class EpisodeSampler:
-    def __init__(self, root, meta, device, gamma, noise, shaping_weight, stop_file):
+    record_transport_contacts = False
+
+    def __init__(self, root, meta, device, gamma, noise, shaping_weight, stop_file, *, observation_only=False):
         import sapien
 
         torch.set_num_threads(1)
@@ -192,7 +184,8 @@ class EpisodeSampler:
         self.policy = policy_module.build_policy(root, self.task, self.actor, vision, device=device,
                                                  camera_stride=meta["camera_stride"], **feedback)
         self.contract = Contract.nominal(self.task)
-        self.env = make_environment(self.task, cameras=True, on_demand=True, reserve_rotation=True)
+        self.observation_only = observation_only
+        self.env = make_environment(self.task, cameras=True, on_demand=True, reserve_rotation=not observation_only)
         sim = self.env.unwrapped
         self.mounts = {name: cam.local_pose for name, cam in sim.cameras.items()}
         cubes = [sim.red_cube] if self.task == "lift" else [sim.red_cube, sim.green_cube]
@@ -204,7 +197,7 @@ class EpisodeSampler:
         self.stop_file = Path(stop_file) if stop_file is not None else None
         self.version = None
 
-    def reset(self, seed):
+    def _randomized_scene(self, seed):
         rng = np.random.default_rng(seed)
         strength = (0., .55, 1.)[seed % 3]
         case = replace(sample_case(self.task, rng, strength), layout_seed=seed)
@@ -216,6 +209,18 @@ class EpisodeSampler:
             material = body.collision_shapes[0].physical_material
             friction = rng.uniform(1-.25*strength, 1+.25*strength)
             material.static_friction, material.dynamic_friction = friction, .85*friction
+        return case
+
+    def reset(self, seed):
+        sim = self.env.unwrapped
+        if self.observation_only:
+            from embodied_project.strategies.control.observation_conditions import scene_record
+            if self.noise != 0 or seed % 3 == 1:
+                raise ValueError("Camera-only rollouts require native actuation and normal or strong camera conditions")
+            settings = scene_record(self.task, seed, "strong" if seed % 3 == 2 else "normal")
+            case = Case({}, settings["mounts"], settings["images"], seed, seed)
+        else:
+            case = self._randomized_scene(seed)
         physics = PhysicsEpisode(self.env, self.contract, case, self.noise)
         state, metrics = physics.reset()
         for name, pose in self.mounts.items():
@@ -230,8 +235,10 @@ class EpisodeSampler:
         return image_observation(camera_observation(state, images), case.optics)
 
     @torch.inference_mode()
-    def collect(self, job):
+    def collect(self, job, *, action_sampler=None):
         version, parameters, seed, action_seed, deadline, stochastic = job
+        if action_sampler is not None and not stochastic:
+            raise ValueError("An explicit action sampler requires a stochastic trajectory")
         if monotonic() >= deadline or (self.stop_file and self.stop_file.is_file()):
             return [], dict(seed=seed, steps=0, decisions=0, partial=True)
         if self.version != version:
@@ -241,7 +248,7 @@ class EpisodeSampler:
         case, physics, state, metrics = self.reset(seed)
         decisions = Decisions(self.gamma)
         clock = MotionClock(self.task)
-        potential = geometric_potential(physics)
+        potential = geometric_potential(physics) if self.shaping_weight else 0.
         steps, peak, total = 0, 0., 0.
         skills, arm_skills, decision_phases, physical_phases = Counter(), Counter(), Counter(), Counter()
         last_decision_step = last_decision_phase = None
@@ -271,11 +278,19 @@ class EpisodeSampler:
                 if self.task == "stack":
                     before_release = {}
                 superseded.append(previous)
+            if self.record_transport_contacts and metric and self.task != "lift" and phase and phase[1:3] == (4, 0):
+                arm = phase[0]
+                cube = sim.red_cube if arm == "right" else sim.green_cube
+                stage_events.setdefault(arm, {})["transport_entry"] = dict(
+                    step=steps+1, fingers=contacting_pads(sim, cube, self.pads[arm]))
             if decision is None:
                 command = self.policy.act(obs)
             else:
                 tensor = torch.as_tensor(decision.window, device=self.device, dtype=torch.float32).unsqueeze(0)
-                chosen = self.actor.sample(tensor)[0] if stochastic else self.actor(tensor)
+                if action_sampler is None:
+                    chosen = self.actor.sample(tensor)[0] if stochastic else self.actor(tensor)
+                else:
+                    chosen = action_sampler(self.actor, tensor)
                 command = self.policy.act(obs, action=chosen[0].cpu().numpy())
                 decisions.start(decision.window, self.policy.last_action)
                 skills[str(decision.skill)] += 1
@@ -286,20 +301,23 @@ class EpisodeSampler:
                 requested = origin + self.action_limits*self.policy.last_action
                 clipped_axes += int(np.count_nonzero(np.abs(requested-command[ARM_INDEX[decision.arm]]) > 1e-6))
             state, reward, terminal, truncated, metrics = physics.step(command)
-            following = geometric_potential(physics)
-            exhausted = truncated and no_following_decision(self.policy.planner, self.task, self.residual)
+            failure = self.policy.diagnostics.get("control_failure")
+            exhausted = bool(failure) or (truncated and no_following_decision(self.policy.planner, self.task, self.residual))
             # The metric controller is optimized for success inside the course horizon.
             # A wall-time interruption exits above and discards its partial episode.
             absorbing = terminal or exhausted or (metric and truncated)
-            shaped = shaped_reward(reward, potential, following, self.gamma, absorbing, self.shaping_weight)
+            shaped = float(reward)
+            if self.shaping_weight:
+                following = geometric_potential(physics)
+                shaped = shaped_reward(reward, potential, following, self.gamma, absorbing, self.shaping_weight)
+                potential = following
             decisions.step(shaped)
-            potential = following
             total += shaped
             steps += 1
             cube = physics.cubes[0]
             if lift is not None:
                 peak = max(peak, float(metrics["cube_bottom_height_m"]))
-                lift.observe(steps, phase, metrics, contacting_pads(sim, cube, self.pads["right"]), terminal, truncated)
+                lift.observe(steps, phase, metrics, contacting_pads(sim, cube, self.pads["right"]), terminal, truncated, failure)
                 if lift.handoff is not None:
                     handoff["right"], held["right"] = lift.handoff["bottom_m"], lift.handoff["held"]
             else:
@@ -339,7 +357,7 @@ class EpisodeSampler:
                 stage_events.setdefault(arm, {})[name] = event
             if self.task == "stack" and phase and phase[1] == 5 and phase[2] == phase[3]-1:
                 before_release = dict(offset_m=float(metrics["center_offset_m"]), supported=bool(metrics["stack_supported"]))
-            if terminal or truncated:
+            if terminal or truncated or failure:
                 next_decision = None
                 if truncated and not absorbing and decisions.pending is not None:
                     next_decision = self.policy.prepare(self.observation(state, case))
@@ -358,7 +376,7 @@ class EpisodeSampler:
                     action_contract=self.format,
                     clipped_joint_commands=clipped_axes, planner_rejection=self.policy.diagnostics.get("rejection"),
                     neural_rgb_updates=self.policy.diagnostics["neural_rgb_updates"], transitions=len(decisions.rows),
-                    censored=decisions.censored, success=bool(metrics["success"]), terminated=bool(terminal),
+                    censored=decisions.censored, success=bool(metrics["success"]), terminated=bool(terminal or failure),
                     truncated=bool(truncated), control_exhausted=bool(exhausted), peak_red_m=peak,
                     supported=bool(metrics.get("stack_supported", False)), center_offset_m=metrics.get("center_offset_m"),
                     handoff_m=handoff, handoff_held=held, before_release=before_release,

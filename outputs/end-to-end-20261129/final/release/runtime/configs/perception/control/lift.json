@@ -1,0 +1,20 @@
+{
+  "format": "metric_contact_selected_front_wrist_v1",
+  "task": "lift",
+  "checkpoint": {
+    "format": "grasp_vision_rgb_metric_lift_v1",
+    "relative_to": "repo",
+    "path": "outputs/lift-grasp-vision-20261127-a/fitting/best.pt",
+    "sha256": "6de7865a35ce2b4bc1a9ab6aa9cfdfacd886fbbd2d553cc879ebfd51805f841f"
+  },
+  "outline_detector": {
+    "source": "embedded_in_model",
+    "sha256": "961e387aa73cba6d20264f10c7b33c1740f950e05ae8b0c73608121bfd7433fe"
+  },
+  "front": {
+    "path": "outputs/front-taskwise-20261128/best/vision.json",
+    "sha256": "32c0b345c202770cff47e6707cc81a3c5ac59b4acb07690b182ac41c7048f98d",
+    "layout_ranges": "front-layout-ranges.json",
+    "layout_ranges_sha256": "43071326fb1872a99e637023c5daa0eeee5956241b27178019eed41929c98932"
+  }
+}

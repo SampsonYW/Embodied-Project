@@ -54,6 +54,7 @@ export const reasonName = key => ({success:"达成任务", time_limit:"达到步
   error:"执行异常", interrupted:"已中断"})[key] || (key ? term("reasons",key).label : "");
 export const formatCell = cell => Array.isArray(cell) ? "区域 " + cell.join(", ") : "";
 const cameras = {front:"前视相机", right_wrist:"右腕相机", left_wrist:"左腕相机", wrist:"腕部相机"};
+export const cameraName = camera => cameras[camera] || printable(camera);
 const props = {
   translation_mm:["平移","mm","相对标称安装位置，沿相机局部 X、Y、Z 三轴移动。",["X","Y","Z"]],
   rotation_deg:["转角","°","绕相机局部 X、Y、Z 轴的安装转角。",["X","Y","Z"]],
@@ -79,7 +80,7 @@ export function effectFields(spec={}, actuation) {
   const fields = new Map();
   function add(key, value, camera, range=false) {
     const [name, unit, hint, axes] = props[key] || [printable(key),"",""];
-    const label = (camera ? (cameras[camera] || printable(camera)) + " · " : "") + name;
+    const label = (camera ? cameraName(camera) + " · " : "") + name;
     const suffix = unit ? (unit==="°" ? "°" : " "+unit) : "";
     let reading;
     if (range) {

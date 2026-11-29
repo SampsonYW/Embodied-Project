@@ -1,0 +1,69 @@
+{
+  "bc": {
+    "layouts": 24,
+    "matched": 24,
+    "entered": 19,
+    "successes": 11,
+    "matched_successes": 11,
+    "matched_successes_given_entry": 11,
+    "gained": [],
+    "lost": [],
+    "net_gained": 0,
+    "unmatched": [],
+    "mean_after_pulse_xy_minus_bc_mm": 0.0
+  },
+  "visual": {
+    "layouts": 24,
+    "matched": 24,
+    "entered": 19,
+    "successes": 11,
+    "matched_successes": 11,
+    "matched_successes_given_entry": 11,
+    "gained": [
+      170100008,
+      170100023
+    ],
+    "lost": [
+      170100011,
+      170100022
+    ],
+    "net_gained": 0,
+    "unmatched": [],
+    "mean_after_pulse_xy_minus_bc_mm": -0.27360412126250483
+  },
+  "oracle": {
+    "layouts": 24,
+    "matched": 24,
+    "entered": 19,
+    "successes": 11,
+    "matched_successes": 11,
+    "matched_successes_given_entry": 11,
+    "gained": [
+      170100023
+    ],
+    "lost": [
+      170100011
+    ],
+    "net_gained": 0,
+    "unmatched": [],
+    "mean_after_pulse_xy_minus_bc_mm": -0.3379749465581034
+  },
+  "reverse_oracle": {
+    "layouts": 24,
+    "matched": 24,
+    "entered": 19,
+    "successes": 7,
+    "matched_successes": 7,
+    "matched_successes_given_entry": 7,
+    "gained": [],
+    "lost": [
+      170100010,
+      170100011,
+      170100020,
+      170100022
+    ],
+    "net_gained": -4,
+    "unmatched": [],
+    "mean_after_pulse_xy_minus_bc_mm": 3.9982327011138743
+  }
+}

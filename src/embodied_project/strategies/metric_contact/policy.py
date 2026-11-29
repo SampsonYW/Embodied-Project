@@ -12,7 +12,7 @@ import torch
 from embodied_project.conventions import ARM_INDEX, ARM_NAMES, JOINT_NAMES
 from embodied_project.perception.board import align_front
 from embodied_project.perception.cube import cube_pose
-from embodied_project.perception.estimators import PlanarPose
+from embodied_project.perception.estimators import PlanarPose, PoseUnavailable
 from embodied_project.policy.artifacts import digest
 from embodied_project.rig import CUBE_HALF_SIZE_M
 from embodied_project.strategies.control.recurrent import select_device
@@ -57,14 +57,16 @@ def frame(objects, measured, nominal, waypoint, entry, task, arm, phase, tick):
             continue
         xy, relative, prob = objects[color]
         xy, relative = np.asarray(xy), np.asarray(relative)
-        if (xy.shape != (2,) or relative.shape != (3,) or not np.isfinite(xy).all()
+        available = np.isfinite(xy).all()
+        if (xy.shape != (2,) or relative.shape != (3,) or not (available or np.isnan(xy).all())
                 or not np.isfinite(relative).all() or not 0 <= prob <= 1):
             raise ValueError(f"Invalid metric camera output for {color}")
         offset = 6*i
-        result[offset:offset+2] = xy / .25
+        if available:
+            result[offset:offset+2] = xy / .25
+            result[12+i] = 1.
         result[offset+2:offset+5] = np.clip(relative / .10, -4., 4.) * prob
         result[offset+5] = prob
-        result[12+i] = 1.
     result[14:20] = q / np.pi
     if nominal is not None:
         result[20:26] = np.clip((_joint(nominal) - q) / LOCAL_LIMITS, -4., 4.)
@@ -89,6 +91,10 @@ class MetricPoseEstimator:
     def estimate(self, observation, objects, diagnostics):
         image = observation["images"]["front"]
         positions = self.sensor.estimate_xy(image, objects)
+        for color in objects:
+            if np.asarray(positions[color]).shape == (2,) and np.isnan(positions[color]).all():
+                diagnostics["front_withheld"] = color
+                raise PoseUnavailable(f"Front camera could not localize {color}")
         aligned, correlation = align_front(image)
         masks = self.masks(aligned)
         diagnostics.update(board_aligned=correlation is not None, board_correlation=correlation)
@@ -113,38 +119,39 @@ class MetricPoseEstimator:
 class MetricPolicy(rgb_local.LocalPolicy):
     def __init__(self, planner, sensor, actor, task, camera_stride=2):
         self.sensor = sensor
-        self.sort_pickup = None
+        self.pickup_guard = None
         super().__init__(planner, sensor, actor, task, camera_stride=camera_stride)
 
     def reset(self):
         super().reset()
-        if self.sort_pickup is not None:
-            self.sort_pickup.reset()
+        self.last_issued = None
+        if self.pickup_guard is not None:
+            self.pickup_guard.reset()
             self.last_motion_phase = None
 
     @property
     def required_cameras(self):
         names = super().required_cameras
-        if self.sort_pickup is None:
+        if self.pickup_guard is None:
             return names
-        return tuple(dict.fromkeys((*names, *self.sort_pickup.cameras(self.planner.motion_phase))))
+        return tuple(dict.fromkeys((*names, *self.pickup_guard.cameras(self.planner.motion_phase))))
 
     def prepare(self, obs):
         if obs is self._observation:
             return self._decision
         if self._observation is not None:
             raise ValueError("Consume the prepared metric decision before advancing")
-        if self.sort_pickup is not None:
-            hold = self.sort_pickup.advance(self.planner, self.sensor, obs)
+        if self.pickup_guard is not None:
+            hold = self.pickup_guard.advance(self.planner, self.sensor, obs)
             self.last_motion_phase = self.planner.motion_phase
-            self.diagnostics["sort_grasp"] = self.sort_pickup.report
+            self.diagnostics[self.task + "_grasp"] = self.pickup_guard.report
             if hold:
                 self._observation, self._decision = obs, None
-                self.last_nominal = self.planner.command.copy()
+                self.last_nominal = self.last_issued.copy()
                 return None
         phase = self.planner.motion_phase
         self.last_nominal = np.array(self.planner(obs), copy=True)
-        if (self.sort_pickup is not None and phase and phase[1] in PHASES
+        if (self.pickup_guard is not None and phase and phase[1] in PHASES
                 and getattr(self.planner, "sort_recovery_command", False)):
             actual = self.planner.motion_phase
             self.last_motion_phase = (actual[0],actual[1],max(actual[2]-1,0),actual[3]) if actual else None
@@ -173,6 +180,15 @@ class MetricPolicy(rgb_local.LocalPolicy):
         self._observation = obs
         return self._decision
 
+    def act(self, obs, action=None):
+        command = super().act(obs, action)
+        decision = self.last_decision
+        if decision and decision.phase == 2 and getattr(self.planner, "guarded_stages", False):
+            self.planner.close_jaw = float(command[ARM_INDEX[decision.arm], 5])
+        if self.pickup_guard is not None:
+            self.last_issued = command.copy()
+        return command
+
 
 def _schema():
     return dict(action_contract=FORMAT, history=HISTORY, frame_size=FRAME_SIZE, fusion=128, gru=256,
@@ -187,12 +203,17 @@ def _schema():
 
 def save_actor(path, actor, *, task, vision, vision_sha256, stage, parent_sha256=None,
                planner_sha256=None, camera_stride=2, feedback=None, retry_monitor_sha256=None):
+    from .sort_right_policy import ROUTED_STAGE, SortRightActor
     if not isinstance(actor, LocalActor) or task not in TASKS or not stage or camera_stride < 1:
         raise ValueError("Invalid metric actor or checkpoint metadata")
     data = dict(format=FORMAT, action_contract=FORMAT, schema=_schema(), task=task, stage=stage,
                 vision=str(vision), vision_sha256=vision_sha256, bundle=str(vision), bundle_sha256=vision_sha256,
                 parent_sha256=parent_sha256, planner_sha256=planner_sha256, camera_stride=camera_stride,
                 actor=actor.state_dict())
+    if isinstance(actor, SortRightActor) or stage == ROUTED_STAGE:
+        if task != "sort" or stage != ROUTED_STAGE or not isinstance(actor, SortRightActor) or not parent_sha256:
+            raise ValueError("Sort right-arm publication requires both embedded actors and their source BC")
+        data.update(actor.routing_receipt(parent_sha256))
     controls=stage_control.control_fields(task,{},feedback,retry_monitor_sha256=retry_monitor_sha256)
     if controls["feedback"]:
         data.update(controls)
@@ -209,8 +230,13 @@ def save_actor(path, actor, *, task, vision, vision_sha256, stage, parent_sha256
 
 
 def load_actor(path, *, task=None, device="cpu", vision_sha256=None):
+    from .sort_right_policy import ROUTED_STAGE, SortRightActor
     actor, meta = _load_typed_actor(path, LocalActor, FORMAT, _schema(), task=task, device=device,
-                                    vision_sha256=vision_sha256)
+                                    vision_sha256=vision_sha256,
+                                    actor_selector=lambda d: SortRightActor if d.get("stage") == ROUTED_STAGE else LocalActor)
+    if isinstance(actor, SortRightActor) and (meta["task"] != "sort" or not meta.get("parent_sha256")
+            or any(meta.get(k) != v for k,v in actor.routing_receipt(meta["parent_sha256"]).items())):
+        raise ValueError("Embedded Sort arm weights or routing receipt changed")
     if meta["vision"] != meta.get("bundle") or meta["vision_sha256"] != meta.get("bundle_sha256"):
         raise ValueError("Metric actor has inconsistent sensor bundle metadata")
     stage_control.recorded_retry_fingerprint(meta)

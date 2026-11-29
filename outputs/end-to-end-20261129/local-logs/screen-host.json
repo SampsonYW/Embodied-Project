@@ -1,0 +1,10 @@
+{
+  "host": "DESKTOP-OSM2DJ0",
+  "platform": "win32",
+  "candidate_protocol_sha256": "477589eecedb7b85b0597a87a44d06061430b52b5791c4e58360e533dea2fba3",
+  "deployment_sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f",
+  "device": "cpu",
+  "max_simultaneous_episodes": 2,
+  "started": "2026-11-29T03:02:36.796675+00:00",
+  "ended": "2026-11-29T16:22:22.826851+00:00"
+}

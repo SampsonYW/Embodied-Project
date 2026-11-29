@@ -1,0 +1,133 @@
+{
+  "format": 1,
+  "kind": "evaluation",
+  "config": {
+    "jobs": [
+      {
+        "task": "lift",
+        "controller": "metric_contact",
+        "seeds": [
+          261900002,
+          261900005,
+          261900008,
+          261900011,
+          261900014,
+          261900017,
+          261900020,
+          261900023,
+          261900026,
+          261900029,
+          261900032,
+          261900035,
+          261900038,
+          261900041,
+          261900044,
+          261900047,
+          261900050,
+          261900053,
+          261900056,
+          261900059,
+          261900062,
+          261900065,
+          261900068,
+          261900071,
+          261900074,
+          261900077,
+          261900080,
+          261900083,
+          261900086,
+          261900089,
+          261900092,
+          261900095,
+          261900098,
+          261900101,
+          261900104,
+          261900107,
+          261900110,
+          261900113,
+          261900116,
+          261900119,
+          261900122,
+          261900125,
+          261900128,
+          261900131,
+          261900134,
+          261900137,
+          261900140,
+          261900143,
+          261900146,
+          261900149
+        ],
+        "grid": [
+          1,
+          1
+        ],
+        "recording": "trajectory",
+        "parameters": {
+          "artifact": "actors/lift/original_bc.pt",
+          "sha256": "219f89a62367d89552e817b9c5c36ec46c61f5843589f05b7569c2c3a78ea2c0",
+          "device": "cpu",
+          "feedback": {
+            "adaptive_hover": true,
+            "guarded_stages": true,
+            "verify_grasp": true
+          },
+          "retry_monitor_sha256": "df8d6d57132b7d401d7b778d5c84fc6097d9147bf3a3a00f9e4c482afbc7f5cf"
+        },
+        "cases": [
+          {
+            "name": "strong_observation",
+            "label": "全强观测扰动",
+            "camera_profile": "native_course_rgb_full_v1",
+            "robot": {
+              "action_noise_std_rad": 0.0
+            }
+          }
+        ],
+        "frozen_release": {
+          "manifest": "outputs/end-to-end-20261129/final/release/deployment.json",
+          "sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f"
+        }
+      }
+    ]
+  },
+  "title": "Lift · 全强观测扰动 · 冻结终评",
+  "created_at": "2026-11-29T16:22:41.962559+00:00",
+  "workers": 1,
+  "selection": {},
+  "parent": null,
+  "planned": 50,
+  "provenance": {
+    "deployment_sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f",
+    "task": "lift",
+    "condition": "strong",
+    "actor_sha256": "219f89a62367d89552e817b9c5c36ec46c61f5843589f05b7569c2c3a78ea2c0",
+    "measured_on": {
+      "packages": {
+        "torch": "2.9.1",
+        "numpy": "1.26.4",
+        "sapien": "3.0.1",
+        "gymnasium": "1.4.0"
+      },
+      "host": "DESKTOP-OSM2DJ0",
+      "system": "Windows"
+    },
+    "source_id": "e~course-release-73ff4fe627ee69d8-lift-strong",
+    "per_episode_camera_recipe": {
+      "layout": "Same native reset, mass, friction and joints with zero actuator noise",
+      "cameras": "All task cameras, sampled independently by sample_case at strength 1",
+      "ranges": {
+        "translation_mm": 6.0,
+        "rotation_deg": 4.0,
+        "radial_k1": 0.06,
+        "exposure_ev": 0.35,
+        "rgb_gain_delta": 0.15,
+        "blur_sigma": 0.65
+      }
+    },
+    "frozen_release": {
+      "manifest": "outputs/end-to-end-20261129/final/release/deployment.json",
+      "sha256": "73ff4fe627ee69d8f94f9385415ef395f4ff4f481c6783fd6f891b73be397b0f"
+    }
+  }
+}

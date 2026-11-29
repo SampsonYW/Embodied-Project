@@ -96,15 +96,18 @@ class StackAlignmentObserver:
         if sensor.task != "stack" or tuple(sensor.colors) != COLORS or sensor.legacy_lift:
             raise ValueError("Fine Stack alignment requires the frozen two-color Stack visual checkpoint")
         self.sensor, self.device = sensor, sensor.device
-        self.head, self.head_split_seeds = None, None
+        self.head, self.head_split_seeds, self.rgb_residual = None, None, None
         if alignment_checkpoint is not None:
             path = Path(alignment_checkpoint)
             if not path.is_absolute():
                 path = sensor.root / path
             record = torch.load(path, map_location="cpu", weights_only=True)
-            if (record.get("format") != FORMAT or record.get("schema") != SCHEMA
+            if (record.get("format") not in (FORMAT,"stack_precision_alignment_rgb_residual_v1") or record.get("schema") != SCHEMA
                     or record.get("vision_sha256") != sensor.checkpoint_sha256):
                 raise ValueError("Stack fine alignment geometry or frozen base vision SHA256 mismatch")
+            if record["format"] != FORMAT:
+                from .stack_alignment_rgb import restore
+                self.rgb_residual = restore(record,self.device)
             self.head = AlignmentHead()
             self.head.load_state_dict(record["network"])
             self.head.requires_grad_(False).to(self.device).eval()
@@ -188,7 +191,11 @@ class StackAlignmentObserver:
             raise ValueError("Expected matching Stack RGB, measured q and phase/tick observations")
         front = self.sensor.encode_views(fronts)
         wrist = self.sensor.encode_views(wrists)
+        # The frozen alignment head was fitted on its native detector features. Its inputs and
+        # causal caches retain that calibration; the policy gets the selected front's own readings.
         xy = {c: v.cpu().numpy() for c, v in self.sensor.front_encoded(front, COLORS).items()}
+        policy_xy = (self.sensor.front_xy_batch(fronts, COLORS, encoded=front)
+                     if getattr(self.sensor, "selected_front", None) is not None else xy)
         positions = {c: (v.cpu().numpy(), p.cpu().numpy()) for c, (v, p) in
                      self.sensor.wrist_encoded(wrist, q, "right").items()}
         mask_stats = torch.cat((front.moments.flatten(1), wrist.moments.flatten(1)), 1).cpu().numpy()
@@ -197,6 +204,9 @@ class StackAlignmentObserver:
             metrics = {c: (xy[c][i].copy(), positions[c][0][i].copy(), float(positions[c][1][i])) for c in COLORS}
             extra, nominal, record = self._geometry(metrics, q[i], phases[i], ticks[i],
                                                     None if steps is None else steps[i], mask_stats[i])
+            if policy_xy is not xy:
+                record.metrics = {c: (policy_xy[c][i], *metrics[c][1:]) for c in COLORS}
+                self.latest_metrics = record.metrics
             aux.append(extra)
             base.append(nominal)
             observations.append(record)
@@ -211,6 +221,8 @@ class StackAlignmentObserver:
         out = observations[0]
         if self.head is not None:
             prediction, logit = self.head(inputs)
+            if self.rgb_residual is not None:
+                prediction,logit=self.rgb_residual.exposure(front_rgb_HWC,wrist_rgb_HWC,q_rad6,prediction,logit)
             xyz = prediction[0].cpu().numpy()
             out.delta_xy_m, out.gap_m = xyz[:2].copy(), float(xyz[2])
             out.ready_prob, out.learned = float(logit[0].sigmoid()), True

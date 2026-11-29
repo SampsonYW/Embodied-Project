@@ -1,0 +1,98 @@
+{
+  "best_epoch": 28,
+  "fit_seconds": 2.12869330693502,
+  "zero_sha256": "5912277c2aecfa6841c760e93c0f8f0826eb9403456a7c61f8a8acfbe7a6b4b4",
+  "actor_sha256": "afd95dedef28f872396233be203f42bbe8b1a066942b7b07b2aacf6e2f2c3a00",
+  "comparison": {
+    "training": {
+      "actor": {
+        "layouts": 160,
+        "ticks": 1524,
+        "vector_mean_error_mm": 0.40452368156751445,
+        "vector_p90_error_mm": 0.7586366295814515,
+        "xy_direction_agreement": 0.9975878038907359,
+        "early_mean_mm": 0.3958751552288023,
+        "late_mean_mm": 0.7964969575405121,
+        "release_vote": {
+          "tp": 835,
+          "fp": 24,
+          "tn": 549,
+          "fn": 116,
+          "layout_weighted_recall": 0.8930098980563859,
+          "layout_weighted_specificity": 0.951210835301091
+        },
+        "selection_score": 0.22173424911407263
+      },
+      "zero": {
+        "layouts": 160,
+        "ticks": 1524,
+        "vector_mean_error_mm": 1.254558343435951,
+        "vector_p90_error_mm": 2.0,
+        "xy_direction_agreement": 0.0,
+        "early_mean_mm": 1.2699696229208197,
+        "late_mean_mm": 0.5843308866024017,
+        "release_vote": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 573,
+          "fn": 951,
+          "layout_weighted_recall": 0.0,
+          "layout_weighted_specificity": 1.0
+        },
+        "selection_score": 0.7522791717179755
+      }
+    },
+    "validation": {
+      "actor": {
+        "layouts": 46,
+        "ticks": 420,
+        "vector_mean_error_mm": 0.5066057772056268,
+        "vector_p90_error_mm": 1.008911991119385,
+        "xy_direction_agreement": 0.9952717988986652,
+        "early_mean_mm": 0.5039326361126746,
+        "late_mean_mm": 0.5626076608896257,
+        "release_vote": {
+          "tp": 234,
+          "fp": 12,
+          "tn": 138,
+          "fn": 36,
+          "layout_weighted_recall": 0.8769372991595981,
+          "layout_weighted_specificity": 0.9300261842954778
+        },
+        "selection_score": 0.2774324531709289
+      },
+      "zero": {
+        "layouts": 46,
+        "ticks": 420,
+        "vector_mean_error_mm": 1.2233657193049219,
+        "vector_p90_error_mm": 2.0,
+        "xy_direction_agreement": 0.0,
+        "early_mean_mm": 1.2506194961240067,
+        "late_mean_mm": 1.0527259558439255,
+        "release_vote": {
+          "tp": 0,
+          "fp": 0,
+          "tn": 150,
+          "fn": 270,
+          "layout_weighted_recall": 0.0,
+          "layout_weighted_specificity": 1.0
+        },
+        "selection_score": 0.7366828596524609
+      }
+    }
+  },
+  "feedback": {
+    "adaptive_hover": true,
+    "guarded_stages": true,
+    "verify_release": true,
+    "recenter_stack": true
+  },
+  "retry_monitor_sha256": null,
+  "initialization": "verified_physical_bc",
+  "parent_sha256": "930f979bc615f10709dcc8435cc1ba31d6392bf9a19bfcb4513d87e2493ebf70",
+  "parent_protocol_sha256": "a682274943bb856b335cbbd82eda78fabfee526016325774a3061b7014acf16a",
+  "parent_fit_sha256": "442c44b5de7884dcdf9b4f143212d37af9edb2949f9cbe4ff7183476e4b6459c",
+  "parent_weights_sha256": "d359f6f8866e80e970a4b7b7ec577236b28e80e50070008702b027da55f015f8",
+  "actor_weights_sha256": "74e4a1617a219cadcef625b9023f61caca54d017847a7dbe65108b16b113bfda",
+  "protocol_sha256": "af30bf2758c348ecbd32bca98bba1f10df61d434a31261dbe54b76eaa9edef66"
+}

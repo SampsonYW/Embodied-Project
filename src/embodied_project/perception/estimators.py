@@ -22,6 +22,10 @@ class PlanarPose:
     yaw_rad: float
 
 
+class PoseUnavailable(ValueError):
+    """A well-formed camera observation withheld the requested target."""
+
+
 class PoseEstimator(Protocol):
     cameras: tuple[str, ...]
 

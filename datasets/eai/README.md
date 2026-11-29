@@ -25,6 +25,6 @@ Invoke-Item outputs/demos/lift-000.mp4
 
 ## 获取视频
 
-将课程原包中各任务的 `videos/` 放入本机对应任务目录，即可播放实机画面。Parquet 和 JSON 随仓库分发。
+三个任务的原包视频通过 Git LFS 分发。克隆仓库后运行 `git lfs pull` 即可播放实机画面。Parquet 和 JSON 随 Git 检出。
 
 整理时逐条核对了轨迹索引的长度、起止行与实际数据行，并核对了每个视频分片的编码、分辨率、帧率及各相机的总帧数。课程的棋盘格照片和相机示例仍可从[课程资料索引](../../course/README.md)查阅。

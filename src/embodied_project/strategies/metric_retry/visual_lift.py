@@ -54,7 +54,8 @@ def evidence_for(pinned=None):
 
 def reading_from_metric(q,front_xy,wrist_relative,visibility,arm="right"):
     q,xy,relative=np.asarray(q),np.asarray(front_xy),np.asarray(wrist_relative)
-    if q.shape!=(6,) or xy.shape!=(2,) or relative.shape!=(3,) or not np.isfinite(np.r_[q,xy,relative,visibility]).all():
+    if (q.shape!=(6,) or xy.shape!=(2,) or relative.shape!=(3,) or not np.isfinite(np.r_[q,relative,visibility]).all()
+            or not (np.isfinite(xy).all() or np.isnan(xy).all())):
         raise ValueError("Invalid frozen grasp-vision or joint reading")
     transform=kinematics(arm).gripper(q)
     pad=transform[:3,3]+transform[:3,:3]@pad_midpoint_in_gripper(q[5])
@@ -81,7 +82,8 @@ class Evidence:
         pad,cube,front=(np.asarray(observed[k],dtype=float) for k in ("pad","cube","front"))
         prob=observed["visibility"]
         if (pad.shape!=(3,) or cube.shape!=(3,) or front.shape!=(2,) or
-                not np.isfinite(np.r_[pad,cube,front,prob]).all() or not 0<=prob<=1):
+                not np.isfinite(np.r_[pad,cube,prob]).all() or not 0<=prob<=1
+                or not (np.isfinite(front).all() or np.isnan(front).all())):
             raise ValueError("Invalid observed cube or finger positions")
         if self.last_tick is not None and tick<=self.last_tick:
             raise ValueError("Grasp readings must follow the control clock")
@@ -90,6 +92,10 @@ class Evidence:
         self.last_tick=tick
         if tick==0:
             self.first_pad=pad.copy()
+        if np.isnan(front).all():
+            self.votes=0
+            return False, dict(tick=tick,visibility=float(prob),clear_view=False,reason="front_withheld",
+                               miss_evidence=False,consecutive_votes=0)
         discrepancy=float(np.linalg.norm(front-cube[:2]))
         clear=prob>=cfg.visibility and discrepancy<=cfg.cross_view_xy_m
         # Establish the pre-lift table reference from a visible cube. If it stays occluded
@@ -146,6 +152,10 @@ class SeparatedEvidence(Evidence):
 
     def update(self,tick,observed):
         positive,row=super().update(tick,observed)
+        if row.get("reason")=="front_withheld":
+            self.separation_votes=0
+            self.last_separation_tick=tick
+            return False,row
         cfg=SEPARATION
         pad,front=np.asarray(observed["pad"]),np.asarray(observed["front"])
         separation=float(np.linalg.norm(front-pad[:2]))
@@ -181,9 +191,10 @@ class SeparatedEvidence(Evidence):
     def observe(self,sensor,obs,tick,right):
         images=obs["images"]
         q=np.asarray(obs["joint_position"])[right]
-        front=sensor.encode_views(np.asarray(images["front"])[None])
+        fronts=np.asarray(images["front"])[None]
+        front=sensor.encode_views(fronts)
         wrist=sensor.encode_views(np.asarray(images["right_wrist"])[None])
-        xy=sensor.front_encoded(front,("red",))["red"][0].cpu().numpy()
+        xy=sensor.front_xy_batch(fronts,("red",),encoded=front)["red"][0]
         relative,visible=sensor.wrist_encoded(wrist,q[None],"right")["red"]
         reading=reading_from_metric(q,xy,relative[0].cpu().numpy(),float(visible[0]))
         # These are frozen learned mask moments at the native network resolution (96x128).

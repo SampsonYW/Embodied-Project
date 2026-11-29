@@ -1,0 +1,35 @@
+{
+  "planned": 50,
+  "completed": 50,
+  "errors": 0,
+  "interrupted": 0,
+  "pending": 0,
+  "by_case": [
+    {
+      "task": "lift",
+      "case": "strong_observation",
+      "successes": 50,
+      "completed": 50,
+      "errors": 0,
+      "interrupted": 0,
+      "success_rate": 1.0,
+      "paired": 0,
+      "baseline_success_to_failure": 0
+    }
+  ],
+  "by_region": [
+    {
+      "task": "lift",
+      "case": "strong_observation",
+      "cell": [
+        0,
+        0
+      ],
+      "completed": 50,
+      "successes": 50,
+      "errors": 0,
+      "interrupted": 0,
+      "max_cube_bottom_height_m": 0.06877407491207123
+    }
+  ]
+}
