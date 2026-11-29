@@ -4,10 +4,10 @@ from pathlib import Path
 
 import numpy as np
 
-from embodied_project.policy.artifacts import digest
-from embodied_project.strategies.structured.geometry import OBJECTS
+from embodied_project.artifacts import digest
+from embodied_project.perception.detector.features import OBJECTS
 from embodied_project.workspace import PROJECT_ROOT
-from .supervised_front import load_front, predict_supervised_batch, single_readings
+from embodied_project.perception.supervised_front import load_front, predict_supervised_batch, single_readings
 
 
 TASK_MANIFEST_FORMAT = 'taskwise_supervised_front_v1'
@@ -53,8 +53,8 @@ def load_task_front(manifest, task, device='cpu', *, project_root=PROJECT_ROOT):
             raise ValueError(f'Front-camera checkpoint for {task} has changed')
         kind = m.get('kind', 'task')
         if kind == 'calibrated':
-            from embodied_project.strategies.metric_contact.front_visibility import FrontSensor
-            from embodied_project.strategies.metric_contact.vision import MetricSensor
+            from embodied_project.perception.front_calibration import FrontSensor
+            from embodied_project.perception.wrist.sensor import MetricSensor
 
             base = MetricSensor(project_root, manifest.parent / m['base_bundle'], device)
             if len(members) != 1 or base.task != task or base.bundle_sha256 != m['base_sha256']:

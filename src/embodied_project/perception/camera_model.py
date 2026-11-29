@@ -80,7 +80,7 @@ def look_at_matrix(
 def front_camera_matrix() -> np.ndarray:
     """Figure 2 optical center and orientation fitted to the real front_camera.png."""
     eye = np.array([TABLE[0] + 0.260, TABLE[3] - 0.316, 0.407])
-    # World directions of the optical axis and image up. See docs/simulation-architecture.md.
+    # World directions of the optical axis and image up. See the course camera calibration.
     forward = np.array([0.06359316, -0.01202317, -0.99790348])
     image_up = (-0.99781931, 0.01694716, -0.06379198)
     return look_at_matrix(eye, eye + forward, up=image_up)

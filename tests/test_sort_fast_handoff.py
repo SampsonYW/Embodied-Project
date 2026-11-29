@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 
 from embodied_project.conventions import ARM_INDEX
-from embodied_project.strategies.tabletop import policy as tabletop
-from embodied_project.strategies.tabletop.residual import Residual
+import embodied_project.controllers.tabletop.planner as tabletop
+from embodied_project.controllers.tabletop.parameters import Residual
 
 
 LEFT, RIGHT = ARM_INDEX["left"], ARM_INDEX["right"]

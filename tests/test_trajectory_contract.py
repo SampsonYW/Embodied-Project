@@ -77,6 +77,6 @@ def test_offline_modules_do_not_import_simulation_or_training_framework():
     import subprocess
     import sys
     script = ("import sys; import embodied_project.data, embodied_project.replay, embodied_project.workbench.server, "
-              "embodied_project.controllers.pose_lift, embodied_project.strategies.tabletop.deployment; "
+              "embodied_project.deployment, embodied_project.controllers.kinematics; "
               "assert not {'sapien','gymnasium','tkinter','torch'} & sys.modules.keys()")
     subprocess.run([sys.executable, "-B", "-c", script], check=True)

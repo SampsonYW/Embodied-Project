@@ -6,15 +6,11 @@ import numpy as np
 import pytest
 import torch
 
-from embodied_project.strategies.grasp_vision.model import GraspVision
-from embodied_project.strategies.grasp_vision.train import Shard
-from embodied_project.strategies.metric_contact.front_visibility import (
-    FrontHeads, FrontSensor, evidence, front_features, save_artifact,
-)
-from embodied_project.strategies.metric_contact.front_visibility_fit import (calibrate, compare_positions, inventory,
-                                                                            masked_loss, publication_evidence,
-                                                                            publish_positions, read_scene)
-from embodied_project.strategies.metric_contact.vision import TaskVision, _images
+from embodied_project.perception.wrist.lift import GraspVision
+from embodied_project.training.vision.fit_lift import Shard
+from embodied_project.perception.front_calibration import FrontHeads, FrontSensor, evidence, front_features, save_artifact
+from embodied_project.training.vision.fit_front_calibration import calibrate, compare_positions, inventory, masked_loss, publication_evidence, publish_positions, read_scene
+from embodied_project.perception.wrist.sensor import TaskVision, _images
 
 
 def base_sensor(task):
@@ -201,8 +197,8 @@ def test_each_color_needs_independent_hidden_clear_and_nonzero_clear_coverage():
 @pytest.mark.parametrize("qualified", [False, True])
 def test_fit_publication_and_default_loader_agree_without_model_updates(tmp_path, monkeypatch, qualified):
     """Exercise the real output path with fixed validation readings and a no-op optimizer."""
-    from embodied_project.strategies.metric_contact import front_visibility_fit as fit
-    from embodied_project.strategies.metric_contact.front_visibility import FEATURES
+    import embodied_project.training.vision.fit_front_calibration as fit
+    from embodied_project.perception.front_calibration import FEATURES
     base = base_sensor("lift")
     features = torch.zeros(6, 1, FEATURES)
     hidden = np.array([qualified, False, False, False, False, False])[:, None]

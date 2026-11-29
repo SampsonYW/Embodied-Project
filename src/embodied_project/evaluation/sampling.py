@@ -29,7 +29,7 @@ def scenario_seed(task, seed, cell, stream):
 
 def materialize(case, task, seed, cell):
     if "camera_profile" in case:
-        from embodied_project.strategies.control.observation_conditions import scene_record
+        from embodied_project.sim.observation_conditions import scene_record
         realized = scene_record(task, seed, NATIVE_CAMERA_PROFILES[case["camera_profile"]])
         realized["name"] = case["name"]
         return realized

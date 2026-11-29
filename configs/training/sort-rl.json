@@ -1,0 +1,25 @@
+{
+  "seed": 5209,
+  "seed_start": 192300000,
+  "seed_span": 300000,
+  "batches": 24,
+  "layouts_per_batch": 6,
+  "group_size": 4,
+  "lr": 5e-05,
+  "max_kl": 0.02,
+  "checkpoint_every": 1,
+  "strength_mix": [
+    1,
+    1,
+    4
+  ],
+  "strength_levels": [
+    0.0,
+    0.55,
+    1.0
+  ],
+  "source_bc_sha256": "702b9b0e155844ce82a4948e2614d48b43400f99bb8a9d63daf290bfd4e9f583",
+  "reward": "binary course success at whole-episode termination",
+  "baseline": "same-layout leave-one-out mean",
+  "action_noise_std_rad": 0.003
+}

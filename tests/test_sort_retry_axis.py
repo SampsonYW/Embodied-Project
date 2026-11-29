@@ -3,8 +3,8 @@ import numpy as np
 
 from embodied_project.conventions import ARM_INDEX
 from embodied_project.perception.estimators import PlanarPose
-from embodied_project.strategies.tabletop import policy as tabletop
-from embodied_project.strategies.tabletop.residual import Residual
+import embodied_project.controllers.tabletop.planner as tabletop
+from embodied_project.controllers.tabletop.parameters import Residual
 
 
 RIGHT = ARM_INDEX["right"]
@@ -89,7 +89,7 @@ def test_measured_obstructed_descent_abandons_retry_safely():
     assert plan.motion_phase == ("right", 1, 0, 12)
     # Simulate an actuator failing to rotate at the hover and already being near the obstacle.
     model = tabletop.kinematics("right")
-    from embodied_project.strategies.metric_contact.gripper_geometry import pad_midpoint_in_gripper
+    from embodied_project.controllers.gripper_geometry import pad_midpoint_in_gripper
     q = model.grasp(np.r_[RED, .020], 0., .55, np.array(ENTRY), pad_midpoint_in_gripper(.55))
     obs["joint_position"][RIGHT] = q
     plan(obs)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import numpy as np
+
 ARM_NAMES = ("left", "right")
 JOINT_NAMES = (
     "shoulder_pan",
@@ -21,3 +23,5 @@ JOINTS_PER_ARM = len(JOINT_NAMES)
 ARM_INDEX = {name: index for index, name in enumerate(ARM_NAMES)}
 CAMERA_INDEX = {name: index for index, name in enumerate(CAMERA_NAMES)}
 
+# Per-joint step bounds for the original contact-motion primitive, in radians.
+CONTACT_STEP_LIMIT_RAD = np.array([.035, .045, .045, .05, .07, .22], dtype=np.float32)

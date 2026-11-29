@@ -7,8 +7,8 @@ import sys
 
 from embodied_project.conventions import DEFAULT_ACTION_NOISE_STD_RAD
 from embodied_project.workspace import new_run_path, write_json
-from .manifest import create_manifest
-from .runs import read_run, resolve_run
+from embodied_project.experiments.manifest import create_manifest
+from embodied_project.experiments.runs import read_run, resolve_run
 
 
 def validate(root, payload):
@@ -41,21 +41,18 @@ def submit(root, payload, *, parent=None, released_source=None):
     spec = validate(root, payload)
     training = spec["kind"] == "training"
     if not training:
-        from .lineage import training_sources
+        from embodied_project.experiments.lineage import training_sources
         spec["training_runs"] = training_sources(root, spec["config"]["jobs"], datetime.now(timezone.utc).isoformat())
     path = new_run_path(root / "outputs" / ("training" if training else "evaluation"))
     path.mkdir(parents=True)
     key = ("t~" if training else "e~") + path.name
-    runtime, provenance = released_source if released_source is not None else (None,None)
+    provenance = released_source
     create_manifest(path, parent=parent, provenance=provenance, **spec)
     try:
         command = [sys.executable, "-m", "embodied_project.experiments.worker", key]
         env = dict(os.environ, EMBODIED_PROJECT_ROOT=str(root), PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
-        if runtime is not None:
-            command.extend(["--workspace",str(root)])
-            env.update(EMBODIED_PROJECT_ROOT=str(runtime),PYTHONPATH=str(runtime/"src"))
         with (path / "run.log").open("wb") as log:
-            process = subprocess.Popen(command, cwd=runtime or root, stdout=log, stderr=subprocess.STDOUT,
+            process = subprocess.Popen(command, cwd=root, stdout=log, stderr=subprocess.STDOUT,
                                        stdin=subprocess.DEVNULL, env=env,
                                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         write_json(path / "process.json", {"pid": process.pid})
@@ -77,19 +74,14 @@ def rerun(root, key, selection):
     provenance = source["request"].get("provenance") or {}
     context = None
     if "frozen_release" in provenance:
-        # Only a previously published local release can authorize its archived executable tree.
-        # An incoming evaluation recipe can select typed data assets, never a Python search path.
-        from embodied_project.evaluation.config import policy_asset_root
-        from embodied_project.strategies.control.release_assets import read, verify_files
+        from embodied_project.deployment.release import verify_job
         jobs = payload["config"]["jobs"]
         reference = provenance["frozen_release"]
         if (len(jobs)!=1 or jobs[0].get("frozen_release")!=reference or reference.get("sha256")!=provenance.get("deployment_sha256")
                 or jobs[0]["task"]!=provenance.get("task") or jobs[0]["parameters"].get("sha256")!=provenance.get("actor_sha256")):
             raise ValueError("Published workbench provenance disagrees with the frozen source")
-        runtime = policy_asset_root(jobs[0],root)
-        manifest = read(root/reference["manifest"])
-        verify_files(runtime,manifest["common"])
-        context = runtime,provenance
+        verify_job(jobs[0], root)
+        context = provenance
     return submit(root, payload, parent=key, released_source=context)
 
 

@@ -48,7 +48,7 @@ export function jobFields(kind, initial, capabilities, index, clearSelection) {
   const captureDefaults = () => kind === "capture" ? tasks.find(item => item.id === task.value)?.capture_defaults : null;
   const seeds = el("input", {type:"text", value:training ? String(initial.seed ?? 0) :
     (initial.seeds || captureDefaults()?.seeds || [0]).join(", ")});
-  let automaticSeeds = !initial.seeds;
+  let automaticSeeds = training ? initial.seed == null : !initial.seeds;
   seeds.addEventListener("input", () => { automaticSeeds = false; });
   const dataset = el("input", {type:"text", value:initial.dataset || ""});
   const catalog = el("datalist", {id:"datasets-"+index});
@@ -64,6 +64,7 @@ export function jobFields(kind, initial, capabilities, index, clearSelection) {
 
   function renderParameters(values = {}) {
     spec = plugins.find(item => item.id === provider.value);
+    if (training && automaticSeeds) seeds.value = String(spec?.default_seed ?? 0);
     getters = {};
     parameters.replaceChildren();
     taskNote.textContent=term("tasks",task.value).description || "";

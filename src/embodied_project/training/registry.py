@@ -31,7 +31,7 @@ def configure(recipe, root=PROJECT_ROOT):
     task = recipe.get("task")
     if task not in spec.tasks or task not in TASKS:
         raise ValueError(f"Unsupported training task {task}")
-    seed = recipe.get("seed", 0)
+    seed = recipe.get("seed", spec.reporting.get("default_seed", 0))
     if type(seed) is not int or seed < 0:
         raise ValueError("Seed must be a non-negative integer")
     result = {"trainer": spec.id, "task": task, "seed": seed,

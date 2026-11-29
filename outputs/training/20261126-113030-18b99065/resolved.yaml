@@ -1,9 +1,0 @@
-trainer: tabletop_ars
-task: sort
-seed: 107
-parameters:
-  iterations: 8
-  directions: 4
-  layouts: 3
-  noise: 0.52
-  step_size: 0.22

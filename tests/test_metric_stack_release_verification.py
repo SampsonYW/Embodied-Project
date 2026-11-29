@@ -3,9 +3,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from embodied_project.strategies.metric_contact.gripper_geometry import pad_midpoint_in_gripper
-from embodied_project.strategies.metric_stack import policy
-from embodied_project.strategies.tabletop.prior import PAD
+from embodied_project.controllers.gripper_geometry import pad_midpoint_in_gripper
+import embodied_project.policy.stack.policy as policy
+from embodied_project.controllers.tabletop.stack import PAD
 
 
 Q = np.array([.49,-.67,.735,1.506,.35,.23])

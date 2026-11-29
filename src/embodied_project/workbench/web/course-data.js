@@ -1,7 +1,7 @@
 import {api} from "./ui.js";
 
 const tasks = ["lift", "stack", "sort"];
-// These are the canonical public IDs written by course_release.public_directory.
+// The archived course reports keep their original public IDs and source fingerprints.
 const publicId = /^e~course-release-([a-f0-9]{16})-([a-z]+)-normal$/;
 const empty = () => ({tasks:Object.fromEntries(tasks.map(task => [task, null])), evaluated_at:null});
 

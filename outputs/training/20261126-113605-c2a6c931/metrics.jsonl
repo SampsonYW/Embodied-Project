@@ -1,1 +1,0 @@
-{"step": 1, "metrics": {"hsv_mean_sim_iou": 0.9887724461406622, "hsv_real_within_10px": 1.0, "mobilenet_mean_sim_iou": 0.673132909454455, "mobilenet_real_within_10px": 0.95}}

@@ -7,9 +7,13 @@ import numpy as np
 import pytest
 import torch
 
-from embodied_project.strategies.metric_contact import bc_workflow, evaluate, policy, vision
-from embodied_project.strategies.metric_retry.visual_lift import SeparatedEvidence
-from embodied_project.strategies.metric_stack import collect, policy as placement
+import embodied_project.training.imitation.__main__ as bc_workflow
+import embodied_project.training.reinforcement.layouts as evaluate
+import embodied_project.policy.contact.policy as policy
+import embodied_project.perception.wrist.sensor as vision
+from embodied_project.controllers.grasp_retry.evidence import SeparatedEvidence
+import embodied_project.training.imitation.collect_placement as collect
+import embodied_project.policy.stack.policy as placement
 
 
 @pytest.mark.parametrize("task,arm", [("lift", "right"), ("sort", "left"), ("sort", "right"), ("stack", "right")])

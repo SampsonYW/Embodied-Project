@@ -6,9 +6,9 @@ import pytest
 
 from embodied_project.conventions import ARM_INDEX
 from embodied_project.perception.estimators import PlanarPose
-from embodied_project.strategies.tabletop import policy as tabletop
-from embodied_project.strategies.tabletop.geometry import kinematics
-from embodied_project.strategies.tabletop.residual import Residual
+import embodied_project.controllers.tabletop.planner as tabletop
+from embodied_project.controllers.tabletop.geometry import kinematics
+from embodied_project.controllers.tabletop.parameters import Residual
 
 
 RIGHT = ARM_INDEX["right"]

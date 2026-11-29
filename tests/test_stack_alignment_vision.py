@@ -7,12 +7,12 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from embodied_project.strategies.metric_contact import stack_alignment_data as labels
-from embodied_project.strategies.metric_contact import stack_alignment_fit as fit
-from embodied_project.strategies.metric_contact import stack_alignment_vision as align
-from embodied_project.strategies.metric_contact.gripper_geometry import attachment_in_gripper
-from embodied_project.strategies.metric_contact.vision import EncodedView
-from embodied_project.strategies.tabletop.geometry import kinematics
+import embodied_project.training.vision.placement_labels as labels
+import embodied_project.training.vision.fit_alignment as fit
+import embodied_project.perception.stack_alignment as align
+from embodied_project.controllers.gripper_geometry import attachment_in_gripper
+from embodied_project.perception.wrist.sensor import EncodedView
+from embodied_project.controllers.tabletop.geometry import kinematics
 
 
 class FrozenSensor:

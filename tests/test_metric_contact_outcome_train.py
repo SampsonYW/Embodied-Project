@@ -10,9 +10,11 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from embodied_project.policy.artifacts import digest
-from embodied_project.strategies.metric_contact import outcome_gradient as pg, outcome_train, policy
-from embodied_project.strategies.neural_contact.sac import actor_hash
+from embodied_project.artifacts import digest
+import embodied_project.training.reinforcement.distribution as pg
+import embodied_project.training.reinforcement.__main__ as outcome_train
+import embodied_project.policy.contact.policy as policy
+from embodied_project.training.weights import actor_hash
 
 
 class GroupPool:
@@ -205,12 +207,6 @@ class ContactOutcomeTests(unittest.TestCase):
                 self.assertEqual(second["lifetime"]["optimizer_updates"], 2)
                 final = second["checkpoints"]["final"]
                 self.assertEqual(policy.load_actor(args.output/final["file"])[1]["parent_sha256"], initial["artifact_sha256"])
-                record, domains = outcome_train.evaluate.candidates(bc, nominal, [args.output], "sort", policy.load_actor(bc)[1],
-                                                                    names=("initial", "final"))
-                self.assertEqual(len(record), 3)
-                self.assertEqual((record[-1]["source_bc_sha256"], record[-1]["parent_actor_sha256"]),
-                                 (digest(bc), initial["artifact_sha256"]))
-                self.assertEqual(set(domains), {(200,6),(220,6)})
                 second_folder = args.output
                 state_path = args.output / second["optimizer_state"]["file"]
                 saved = torch.load(state_path, weights_only=True)["optimizer"]

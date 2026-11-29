@@ -4,10 +4,10 @@ import numpy as np
 import pytest
 
 from embodied_project.perception.estimators import PlanarPose
-from embodied_project.strategies.metric_contact import feedback
-from embodied_project.strategies.tabletop.geometry import reachable_hover
-from embodied_project.strategies.tabletop.policy import make_policy
-from embodied_project.strategies.tabletop.residual import Residual
+import embodied_project.controllers.stage_feedback as feedback
+from embodied_project.controllers.tabletop.geometry import reachable_hover
+from embodied_project.controllers.tabletop.planner import make_policy
+from embodied_project.controllers.tabletop.parameters import Residual
 from embodied_project.workspace import PROJECT_ROOT
 
 

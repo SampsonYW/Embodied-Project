@@ -19,7 +19,7 @@ def new_run_path(parent: Path) -> Path:
 
 
 def write_json(path: Path, data) -> None:
-    with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", suffix=".tmp", delete=False) as stream:
+    with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", newline="\n", suffix=".tmp", delete=False) as stream:
         pending = Path(stream.name)
         try:
             json.dump(data, stream, ensure_ascii=False, indent=2, allow_nan=False)

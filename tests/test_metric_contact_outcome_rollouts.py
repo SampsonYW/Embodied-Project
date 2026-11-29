@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import torch
 
-from embodied_project.strategies.metric_contact import outcome_rollouts as rollouts
+import embodied_project.training.reinforcement.rollouts as rollouts
 
 
 def record(success, decisions):

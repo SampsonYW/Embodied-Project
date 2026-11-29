@@ -14,7 +14,7 @@ def test_preflight_filters_and_atomic_recipe_edits(tmp_path):
     configs = tmp_path / "configs/evaluation"
     configs.mkdir(parents=True)
     path = configs / "smoke.yaml"
-    original = (PROJECT_ROOT / "configs/evaluation/smoke.yaml").read_text(encoding="utf-8")
+    original = "jobs:\n  - task: lift\n    controller: hold\n    seeds: [0]\n    max_steps: 3\n    cases: [{name: baseline}]\n"
     path.write_text(original, encoding="utf-8")
     client = create_app(tmp_path).test_client()
     base = {"kind": "evaluation", "recipe_text": original}

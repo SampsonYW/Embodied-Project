@@ -1,0 +1,39 @@
+lift_wrist:
+  epochs: 40
+  batch_size: 128
+  learning_rate: 0.001
+  seed: 17801
+  encode_batch_size: 64
+task_wrist:
+  epochs: 40
+  batch_size: 96
+  learning_rate: 0.001
+  seed: 31781
+  encode_batch_size: 32
+sort_front:
+  position_selection: validation
+  seed: 37627
+  epochs: 20
+  batch_size: 128
+  encode_batch_size: 48
+  visibility_lr: 0.001
+  xy_lr: 0.0002
+stack_alignment:
+  epochs: 35
+  batch_size: 96
+  learning_rate: 0.0007
+  seed: 70261
+front:
+  batch_size: 48
+  transfer:
+    epochs: 8
+    lr: 0.00025
+    seed: 1143
+  direct:
+    epochs: 10
+    lr: 0.0015
+    seed: 1141
+  continued:
+    epochs: 16
+    lr: 0.00055
+    seed: 1142

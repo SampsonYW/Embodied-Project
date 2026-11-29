@@ -14,6 +14,10 @@ def test_csv_filters_current_episodes_and_exports_display_units(tmp_path):
     folder = tmp_path / "outputs/evaluation/trial"
     folder.mkdir(parents=True)
     create_manifest(folder, "evaluation", {"jobs": [{"task": "lift", "controller": "hold"}]}, planned=2)
+    replay = folder / "replays" / ("ep-" + row["episode_id"])
+    replay.mkdir(parents=True)
+    import numpy as np
+    np.savez(replay / "scene.npz", times=np.arange(201))
     row["replay"] = {"frames": 201}
     second = dict(row, episode_id="other", seed=10, status="error")
     (folder/"episodes.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (row, second)))

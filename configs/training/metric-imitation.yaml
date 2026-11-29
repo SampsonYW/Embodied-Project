@@ -35,7 +35,7 @@ tasks:
 stack_placement:
   alignment_sha256: 58fa2ddbab3cd93d84e622707b2d670ad21c5ab9b313e3895b4fdc7abfa6d390
   collect:
-    alignment: outputs/metric-three-20261127-a/stack/fine/alignment-fit/best.pt
+    alignment: models/vision/stack-alignment.pt
     feedback: [adaptive_hover, guarded_stages, verify_release, recenter_stack]
     train_seed: 112220000
     train_layouts: 192

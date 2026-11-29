@@ -1,6 +1,5 @@
 """Validate a batch before starting native rendering or writing results."""
 from copy import deepcopy
-import json
 from pathlib import Path
 import re
 
@@ -8,10 +7,9 @@ import numpy as np
 import yaml
 
 from embodied_project.conventions import DEFAULT_ACTION_NOISE_STD_RAD
-from embodied_project.policy.artifacts import digest
 from embodied_project.tasks import TASKS
 from embodied_project.workspace import PROJECT_ROOT
-from .sampling import NATIVE_CAMERA_PROFILES, check_ranges, materialize
+from embodied_project.evaluation.sampling import NATIVE_CAMERA_PROFILES, check_ranges, materialize
 
 
 def _keys(value, allowed):
@@ -91,29 +89,9 @@ def policy_asset_root(job, root, *, verify_assets=True):
     """Resolve a registered release actor's repository-relative visual, prefix and planner assets."""
     if "frozen_release" not in job:
         return root
-    ref = job["frozen_release"]
-    _keys(ref, {"manifest","sha256"})
-    root = Path(root).resolve()
-    if not isinstance(ref.get("manifest"),str) or not isinstance(ref.get("sha256"),str):
-        raise ValueError("Frozen policy release requires a manifest path and SHA-256")
-    manifest = (root/ref["manifest"]).resolve()
-    if not manifest.is_relative_to(root/"outputs") or manifest.parts[-2:] != ("release","deployment.json") or digest(manifest)!=ref["sha256"]:
-        raise ValueError("Frozen policy release manifest location or SHA-256 differs")
-    data = json.loads(manifest.read_bytes())
-    if data.get("format") != "three_task_course_release_v1" or job["task"] not in data.get("selected",{}):
-        raise ValueError("Unknown release or unregistered task")
-    item, options = data["selected"][job["task"]],job.get("parameters",{})
-    runtime = manifest.parent/"runtime"
-    if (job["controller"]!=item["controller"] or options.get("artifact")!=item["actor"] or options.get("sha256")!=item["sha256"]
-            or options.get("feedback",{})!=item["controls"].get("feedback",{}) or
-            options.get("retry_monitor_sha256")!=item["controls"].get("retry_monitor_sha256") or "bundle" in options):
-        raise ValueError("Frozen policy parameters differ from the published deployment")
-    if verify_assets:
-        for relative,checksum in {**item["assets"],item["actor"]:item["sha256"]}.items():
-            path = (runtime/relative).resolve()
-            if not path.is_relative_to(runtime) or digest(path)!=checksum:
-                raise ValueError("Frozen policy asset identity differs from the deployment")
-    return runtime
+    from embodied_project.deployment.release import verify_job
+    verify_job(job, root, verify_assets=verify_assets)
+    return root
 
 
 def configure_suite(config, *, root=PROJECT_ROOT, default_noise_std_rad=DEFAULT_ACTION_NOISE_STD_RAD,

@@ -8,14 +8,10 @@ import pytest
 torch = pytest.importorskip("torch")
 pytest.importorskip("torchvision")
 
-from embodied_project.strategies.grasp_vision import model as legacy
-from embodied_project.strategies.metric_contact.gripper_geometry import (
-    PAD_POINTS, attachment_in_gripper, jaw_joint, pad_midpoint_in_gripper,
-)
-from embodied_project.strategies.metric_contact.vision import MetricSensor, TaskVision, save_checkpoint, write_bundle
-from embodied_project.strategies.metric_contact import vision_evaluate
-from embodied_project.strategies.metric_contact.vision_evaluate import blind_inventory, wrist_donors
-from embodied_project.strategies.metric_contact.vision_fit import working_masks
+import embodied_project.perception.wrist.lift as legacy
+from embodied_project.controllers.gripper_geometry import PAD_POINTS, attachment_in_gripper, jaw_joint, pad_midpoint_in_gripper
+from embodied_project.perception.wrist.sensor import MetricSensor, TaskVision, save_checkpoint, write_bundle
+from embodied_project.training.vision.fit_wrist import working_masks
 
 
 @pytest.fixture
@@ -91,22 +87,6 @@ def test_active_arm_and_support_placement_strata():
     np.testing.assert_array_equal(relevant, [0, 0, 0, 1])
 
 
-def test_blind_provenance_and_wrist_donor_matching(tmp_path):
-    blind = tmp_path / "blind"
-    blind.mkdir()
-    np.savez(blind / "sample.npz", split="blind", seed=np.array([11, 11]))
-    with pytest.raises(ValueError, match="Previously used"):
-        blind_inventory(tmp_path, {11})
-    shards, _ = blind_inventory(tmp_path, {22})
-    assert shards[0].seeds == {11}
-    meta = {"seed": np.array([1, 2, 2, 3, 4]), "phase": np.array([5, 5, 5, 5, 5]),
-            "phase_tick": np.array([3, 3, 3, 6, 3]), "active_arm": np.ones(5),
-            "strength": np.ones(5)}
-    visible = np.array([1, 1, 1, 1, 0], bool)
-    donors = wrist_donors(meta, np.ones(5, bool), visible, np.random.default_rng(123))
-    valid = donors >= 0
-    np.testing.assert_array_equal(valid, [1, 1, 1, 0, 0])
-    assert np.all(meta["seed"][valid] != meta["seed"][donors[valid]])
 
 
 def test_attachment_uses_measured_jaw_frame():
@@ -119,52 +99,3 @@ def test_attachment_uses_measured_jaw_frame():
     constant_attachment = np.tile([.01, .02, -.09], (3, 1))
     np.testing.assert_allclose(attachment_in_gripper(constant_attachment - expected, angles), constant_attachment)
     assert np.linalg.norm(expected[2] - expected[0]) > .005
-
-
-def test_blind_entry_exercises_stack_pair_and_attachment_without_physics(tmp_path, monkeypatch):
-    class Sensor:
-        task, colors, arms, device = "stack", ("red", "green"), ("right",), "cpu"
-        bundle_sha256 = checkpoint_sha256 = outline_sha256 = "0" * 64
-        split_seeds = {"training": [1], "validation": [2]}
-
-        def __init__(self, *args):
-            pass
-
-        def encode_views(self, image):
-            value = torch.as_tensor(image[:, 0, 0, :].copy(), dtype=torch.float32) / 255.
-            return legacy.ViewFeatures(value, value)
-
-        def front_encoded(self, f, colors):
-            return {c: f.context[:, :2] for c in colors}
-
-        def wrist_encoded(self, f, q, arm):
-            return {c: (f.context, torch.ones(len(q))) for c in self.colors}
-
-        def measure_batch(self, front, wrist, q, arm):
-            xy = self.front_encoded(self.encode_views(front), self.colors)
-            return {c: (xy[c].numpy(), v.numpy(), p.numpy()) for c, (v, p) in
-                    self.wrist_encoded(self.encode_views(wrist), q, arm).items()}
-
-    root = tmp_path / "data" / "blind"
-    root.mkdir(parents=True)
-    for seed in (10, 22):
-        n = 4
-        pixels = np.full((n, 3, 96, 128), seed, np.uint8)
-        q = np.zeros((n, 1, 6), np.float32)
-        np.savez(root / f"scene-{seed}.npz", format="metric_contact_rgb_supervision_v1", split="blind",
-                 task="stack", arms=["right"], colors=["red", "green"], seed=np.full(n, seed),
-                 front=pixels, wrist=pixels[:, None], q=q, front_xy=np.full((n, 2, 2), seed/255, np.float32),
-                 wrist_rel=np.full((n, 1, 2, 3), seed/255, np.float32), visible=np.ones((n, 1, 2), np.uint8),
-                 front_visible=np.ones((n, 2), np.uint8), strength=np.ones(n), phase=np.array([-1, 3, 5, 6]),
-                 active_arm=np.array([-1, 1, 1, 1]), planner_query=np.array([1, 0, 0, 0]),
-                 step=np.arange(n), phase_tick=np.zeros(n), contacts=np.full((n, 1, 2), 2),
-                 cube_bottom_m=np.full((n, 2), .08), episode_success=np.array(1))
-    monkeypatch.setattr(vision_evaluate, "MetricSensor", Sensor)
-    result = vision_evaluate.run(SimpleNamespace(root=tmp_path, data="data", bundle="bundle.json",
-                                 output="report", batch_size=3, device="cpu", shuffle_seed=32))
-    assert result["scenes"] == 2
-    assert result["primary"]["right/red"]["visible"]["median_mm"] < 1e-5
-    assert result["wrist_shuffle"]["right/green"]["groups"]["place_visible"]["mean_paired_change_mm"] > 5
-    stack = result["strong_stack_placement"]
-    assert stack["groups"]["both_visible"]["fraction_of_estimates_within_6mm"] == 1
-    assert stack["red_attachment"]["groups"]["bilateral_red_now"]["anchor_coverage_frames"] == 4

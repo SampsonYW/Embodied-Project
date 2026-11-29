@@ -3,7 +3,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from embodied_project.strategies.metric_contact import imitation, policy
+import embodied_project.training.imitation.contact as imitation
+import embodied_project.policy.contact.policy as policy
 
 
 def test_metric_window_uses_the_current_q_for_camera_updates_and_resets_at_closure():

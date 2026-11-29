@@ -25,7 +25,9 @@ def test_joint_noise_is_independent_centered_and_reproducible():
 
 
 def test_combined_scenarios_are_paired_and_filtering_preserves_the_draw():
-    suite = read_suite(PROJECT_ROOT / "configs/evaluation/combined-random.yaml")
+    case = dict(name="combined_random", randomization={"cube_yaw_deg": [-45, 45], "radial_k1": [-.08, .08]})
+    suite = configure_suite({"jobs": [dict(task=t, controller="hold", seeds=list(range(100)), cases=[case])
+                                      for t in ("lift", "stack", "sort")]})
     plans = plan_suite(suite)
     assert len(plans) == 3 and all(len(rows) == 100 for _, rows in plans)
     for job, rows in plans:

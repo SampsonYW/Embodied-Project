@@ -1,6 +1,0 @@
-{
-  "artifacts": {
-    "weights": "residual.json",
-    "selection": "selection.jsonl"
-  }
-}

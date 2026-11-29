@@ -1,7 +1,7 @@
 """Identify optional training artifacts once, when an evaluation is published."""
 from collections import defaultdict
 from functools import lru_cache
-from hashlib import sha256
+from embodied_project.artifacts import digest
 
 from .manifest import manifest
 from .runs import read_json
@@ -10,11 +10,7 @@ from .runs import read_json
 @lru_cache(maxsize=256)
 def _artifact_digest(path, size, mtime_ns, ctime_ns):
     """A new file revision gets a new cache key; large weights are read in chunks."""
-    digest = sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return digest(path)
 
 
 def training_sources(root, jobs, evaluated_at):

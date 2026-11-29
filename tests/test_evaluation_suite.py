@@ -34,15 +34,21 @@ def test_region_layout_is_paired_and_legal(task):
             assert max(separation) > 0.032
 
 
+def paired_lift_job():
+    from embodied_project.evaluation.config import configure_suite
+    cases = [dict(name="baseline"), dict(name="cube_yaw_30", scene={"cube_initial_yaw_deg": 30})]
+    return configure_suite({"jobs": [dict(task="lift", controller="hold", grid=[2, 2], seeds=[0], cases=cases)]})["jobs"][0]
+
+
 def test_recipe_pairs_cases_and_rejects_inactive_view(tmp_path):
     yaml = pytest.importorskip("yaml")
     from embodied_project.evaluation.config import episodes, read_suite
     from embodied_project.workspace import PROJECT_ROOT
-    job, = read_suite(PROJECT_ROOT / "configs/evaluation/lift-robustness.yaml")["jobs"]
+    job = paired_lift_job()
     rows = list(episodes(job))
     baseline = {r["layout_id"]: r["region"] for r in rows if r["case"] == "baseline"}
     assert len(baseline) == 4
-    assert len(rows) == 28
+    assert len(rows) == 8
     assert len(rows) == len(baseline) * len(job["cases"])
     assert all(r["region"] == baseline[r["layout_id"]] for r in rows)
     job["cases"].append({"name": "wrong_view", "mounts": {"left_wrist": {"translation_mm": [1, 0, 0]}}})
@@ -58,7 +64,7 @@ def test_lift_yaw_case_changes_only_cube_heading():
     from embodied_project.rig import LIFT_CELL
     from embodied_project.workspace import PROJECT_ROOT
 
-    job, = read_suite(PROJECT_ROOT / "configs/evaluation/lift-robustness.yaml")["jobs"]
+    job = paired_lift_job()
     cases = [ep for ep in episodes(job) if ep["case"] == "cube_yaw_30"]
     assert len(cases) == 4
     xmin, xmax, ymin, ymax = LIFT_CELL

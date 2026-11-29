@@ -1,0 +1,101 @@
+{
+  "actor": "models/initial/lift-vision-rollin.pt",
+  "jobs": [
+    {
+      "split": "training",
+      "first": 6000000,
+      "count": 120,
+      "initial_only": false
+    },
+    {
+      "split": "validation",
+      "first": 6100002,
+      "count": 72,
+      "initial_only": false
+    },
+    {
+      "split": "blind",
+      "first": 6200001,
+      "count": 72,
+      "initial_only": false
+    },
+    {
+      "split": "training",
+      "first": 6050001,
+      "count": 576,
+      "initial_only": true
+    },
+    {
+      "split": "validation",
+      "first": 6150000,
+      "count": 384,
+      "initial_only": true
+    },
+    {
+      "split": "blind",
+      "first": 6250002,
+      "count": 192,
+      "initial_only": true
+    },
+    {
+      "split": "training",
+      "first": 6000120,
+      "count": 120,
+      "initial_only": false
+    },
+    {
+      "split": "validation",
+      "first": 6100074,
+      "count": 72,
+      "initial_only": false
+    },
+    {
+      "split": "blind",
+      "first": 6200073,
+      "count": 72,
+      "initial_only": false
+    },
+    {
+      "split": "training",
+      "first": 6050577,
+      "count": 576,
+      "initial_only": true
+    },
+    {
+      "split": "training",
+      "first": 6000240,
+      "count": 120,
+      "initial_only": false
+    },
+    {
+      "split": "training",
+      "first": 6051153,
+      "count": 576,
+      "initial_only": true
+    },
+    {
+      "split": "training",
+      "first": 6000360,
+      "count": 120,
+      "initial_only": false
+    },
+    {
+      "split": "training",
+      "first": 6051729,
+      "count": 576,
+      "initial_only": true
+    },
+    {
+      "split": "training",
+      "first": 6000480,
+      "count": 120,
+      "initial_only": false
+    },
+    {
+      "split": "training",
+      "first": 6000600,
+      "count": 120,
+      "initial_only": false
+    }
+  ]
+}

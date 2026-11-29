@@ -4,7 +4,8 @@ from unittest import TestCase
 
 import numpy as np
 
-from embodied_project.strategies.metric_retry import policy, visual_lift
+import embodied_project.controllers.grasp_retry.policy as policy
+import embodied_project.controllers.grasp_retry.evidence as visual_lift
 
 
 def reading(pad,cube,visible=.99,xy=0.):

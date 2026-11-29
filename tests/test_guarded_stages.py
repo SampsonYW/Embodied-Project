@@ -6,11 +6,12 @@ import pytest
 from embodied_project.conventions import ARM_INDEX
 from embodied_project.evaluation.rollout import play_episode
 from embodied_project.perception.estimators import PlanarPose, PoseUnavailable
-from embodied_project.strategies.metric_contact import policy as contact
-from embodied_project.strategies.metric_contact.sort_control import PickupGuard
-from embodied_project.strategies.tabletop import policy as tabletop, prior
-from embodied_project.strategies.tabletop.acquisition import TargetAcquisition, camera_clear_pose, clear_of_shared_area
-from embodied_project.strategies.tabletop.residual import Residual
+import embodied_project.policy.contact.policy as contact
+from embodied_project.controllers.pickup_guard import PickupGuard
+import embodied_project.controllers.tabletop.planner as tabletop
+import embodied_project.controllers.tabletop.stack as prior
+from embodied_project.controllers.tabletop.acquisition import TargetAcquisition, camera_clear_pose, clear_of_shared_area
+from embodied_project.controllers.tabletop.parameters import Residual
 
 
 class Front:
@@ -181,7 +182,7 @@ def test_stack_uncertain_or_repeated_miss_never_starts_transport(planner, monkey
             self.diagnostics = {}
         def observe(self, sensor, obs, tick, duration):
             return obs["verdict"]
-    monkeypatch.setattr("embodied_project.strategies.metric_contact.sort_control.SortGraspCheck", Check)
+    monkeypatch.setattr("embodied_project.controllers.pickup_guard.SortGraspCheck", Check)
     macro, guard = planner("stack"), PickupGuard("stack")
     macro.index, macro.tick = 3, macro.demo.phases[3][-1]-1
     for _ in range(guard.grace):

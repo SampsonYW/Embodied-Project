@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 
 from embodied_project.conventions import ARM_INDEX
-from embodied_project.strategies.metric_contact.gripper_geometry import pad_midpoint_in_gripper
-from embodied_project.strategies.tabletop import policy as tabletop
-from embodied_project.strategies.tabletop.residual import Residual
+from embodied_project.controllers.gripper_geometry import pad_midpoint_in_gripper
+import embodied_project.controllers.tabletop.planner as tabletop
+from embodied_project.controllers.tabletop.parameters import Residual
 
 
 class PoseStream:

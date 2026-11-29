@@ -6,8 +6,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from embodied_project.strategies.control.contract import IMAGE_HW, rgb_batch
-from embodied_project.strategies.structured.geometry import OBJECTS
+from embodied_project.policy.contract import IMAGE_HW, rgb_batch
+from embodied_project.perception.detector.features import OBJECTS
 
 
 FORMAT = "supervised_rgb_front_v1"

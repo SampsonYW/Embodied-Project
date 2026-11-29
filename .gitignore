@@ -5,5 +5,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
-# Completed experiment records are selected explicitly for Git.
-outputs/
+# Keep the six released reports and write new training/evaluation runs locally.
+outputs/*
+!outputs/evaluation/
+outputs/evaluation/*
+!outputs/evaluation/index.json
+!outputs/evaluation/course-release-73ff4fe627ee69d8-*/

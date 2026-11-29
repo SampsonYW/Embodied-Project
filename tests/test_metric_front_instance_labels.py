@@ -5,10 +5,9 @@ import cv2
 import numpy as np
 import pytest
 
-from embodied_project.perception import front_projection_audit as projection
 from embodied_project.sim import labels
 from embodied_project.sim.camera_effects import radial_warp
-from embodied_project.strategies.metric_contact import vision_collect as collect
+import embodied_project.training.vision.collect_wrist as collect
 from embodied_project.tasks import TASKS
 
 
@@ -104,21 +103,8 @@ def test_one_exposure_per_camera_has_independent_masks_for_target_and_neighbor(t
         np.testing.assert_allclose(out["front_xy"][0], [[.04, .01], [-.03, .01]])
 
 
-def test_projection_audit_distinguishes_position_and_depth():
-    rays = np.array([[1., 0., 0.], [1., .4, 0.], [-1., 0., 0.]])
-    cube_pose = np.eye(4)
-    cube_pose[:3, 3] = (.12, 0., 0.)
-    np.testing.assert_array_equal(projection.box_mask(np.zeros(3), rays, cube_pose), [True, False, False])
-    cube_pose[1, 3] += .05
-    np.testing.assert_array_equal(projection.box_mask(np.zeros(3), rays, cube_pose), [False, True, False])
 
 
-def test_projection_audit_rejects_xy_inconsistent_with_the_wrist(tmp_path, monkeypatch):
-    path = tmp_path / "scene.npz"
-    np.savez(path, task="lift", seed=[11], strength=[0.], front_xy=np.zeros((1, 1, 2)))
-    monkeypatch.setattr(projection, "sample_world_centres", lambda _: np.array([[[.002, 0., .015]]]))
-    with pytest.raises(ValueError, match="wrist-derived world centre"):
-        projection.inspect(path)
 
 
 def test_empty_foreground_and_independently_verified_color_ids():
@@ -237,8 +223,8 @@ def test_deployed_observations_and_attempts_follow_the_actual_command(monkeypatc
 
 
 def test_deployed_receipt_pins_actor_bundle_and_effective_feedback(tmp_path):
-    from embodied_project.policy.artifacts import digest
-    from embodied_project.strategies.metric_contact import policy
+    from embodied_project.artifacts import digest
+    import embodied_project.policy.contact.policy as policy
 
     bundle = tmp_path / "vision.json"
     bundle.write_text("{}")

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from embodied_project.strategies.metric_contact.sort_grasp import SortGraspCheck
+from embodied_project.perception.grasp_observation import SortGraspCheck
 
 
 def reading(pad_z,cube_z,*,wrist=1.,front=True,width=.034):

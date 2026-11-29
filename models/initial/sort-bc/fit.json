@@ -1,0 +1,637 @@
+{
+  "task": "sort",
+  "action_contract": "metric_contact_residual_gru_v1",
+  "physical": {
+    "best_epoch": 24,
+    "balanced_validation_mae": 0.024757295846939087,
+    "by_arm_phase": {
+      "train": {
+        "left:1": {
+          "ticks": 5216,
+          "layouts": 238,
+          "mae_rad": 0.0012678218772634864,
+          "zero_mae_rad": 0.01770200952887535,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.001180836814455688,
+            "shoulder_lift": 0.001387743279337883,
+            "elbow_flex": 0.0012053074315190315,
+            "wrist_flex": 0.0009926848579198122,
+            "wrist_roll": 0.0010899134213104844,
+            "gripper": 0.001750450930558145
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.015127458609640598,
+            "shoulder_lift": 0.02855021320283413,
+            "elbow_flex": 0.04224643111228943,
+            "wrist_flex": 0.005366180092096329,
+            "wrist_roll": 0.014920550398528576,
+            "gripper": 0.0
+          },
+          "jaw_nonzero_ticks": 0,
+          "jaw_label_quantiles_rad": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left:2": {
+          "ticks": 4744,
+          "layouts": 238,
+          "mae_rad": 0.0013264818117022514,
+          "zero_mae_rad": 0.02491399645805359,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.001171241165138781,
+            "shoulder_lift": 0.0013491084100678563,
+            "elbow_flex": 0.0015665433602407575,
+            "wrist_flex": 0.0009114663698710501,
+            "wrist_roll": 0.0010997087229043245,
+            "gripper": 0.0018608294194564223
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.013246177695691586,
+            "shoulder_lift": 0.02475079707801342,
+            "elbow_flex": 0.03392196446657181,
+            "wrist_flex": 0.010023360140621662,
+            "wrist_roll": 0.012574329972267151,
+            "gripper": 0.05496727302670479
+          },
+          "jaw_nonzero_ticks": 4744,
+          "jaw_label_quantiles_rad": [
+            -0.04500001668930054,
+            -0.04500001668930054,
+            -0.04499998688697815,
+            0.06999999284744263,
+            0.07000000029802322
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left:5": {
+          "ticks": 5500,
+          "layouts": 220,
+          "mae_rad": 0.0011218972504138947,
+          "zero_mae_rad": 0.025171974673867226,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.001116494764573872,
+            "shoulder_lift": 0.0010516614420339465,
+            "elbow_flex": 0.0005608141073025763,
+            "wrist_flex": 0.0011482744012027979,
+            "wrist_roll": 0.0010768529027700424,
+            "gripper": 0.0017772886203601956
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.00546329515054822,
+            "shoulder_lift": 0.042064547538757324,
+            "elbow_flex": 0.0444919727742672,
+            "wrist_flex": 0.006376226898282766,
+            "wrist_roll": 0.005234573036432266,
+            "gripper": 0.047398641705513
+          },
+          "jaw_nonzero_ticks": 5500,
+          "jaw_label_quantiles_rad": [
+            -0.030148833990097046,
+            0.033705174922943115,
+            0.06000000238418579,
+            0.06000000238418579,
+            0.06000000238418579
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left:6": {
+          "ticks": 2364,
+          "layouts": 220,
+          "mae_rad": 0.0026754483114928007,
+          "zero_mae_rad": 0.020055223256349564,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0008107319008558989,
+            "shoulder_lift": 0.00084044283721596,
+            "elbow_flex": 0.00011533034557942301,
+            "wrist_flex": 0.0006409062771126628,
+            "wrist_roll": 0.0007695330423302948,
+            "gripper": 0.012875738553702831
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.005104694049805403,
+            "shoulder_lift": 0.037701960653066635,
+            "elbow_flex": 0.04493672028183937,
+            "wrist_flex": 0.0033848430030047894,
+            "wrist_roll": 0.004933388903737068,
+            "gripper": 0.024268541485071182
+          },
+          "jaw_nonzero_ticks": 795,
+          "jaw_label_quantiles_rad": [
+            -0.2200000286102295,
+            0.0,
+            0.0,
+            0.0,
+            0.05500000715255737
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.012690355329949238
+          ]
+        },
+        "right:1": {
+          "ticks": 5144,
+          "layouts": 237,
+          "mae_rad": 0.0012813012581318617,
+          "zero_mae_rad": 0.01720927096903324,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.00128197914455086,
+            "shoulder_lift": 0.001341374358162284,
+            "elbow_flex": 0.0011063520796597004,
+            "wrist_flex": 0.0010668623726814985,
+            "wrist_roll": 0.001227507833391428,
+            "gripper": 0.0016637323424220085
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.01381201297044754,
+            "shoulder_lift": 0.028588758781552315,
+            "elbow_flex": 0.041902218014001846,
+            "wrist_flex": 0.005176648963242769,
+            "wrist_roll": 0.013774669729173183,
+            "gripper": 0.0
+          },
+          "jaw_nonzero_ticks": 0,
+          "jaw_label_quantiles_rad": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right:2": {
+          "ticks": 4684,
+          "layouts": 237,
+          "mae_rad": 0.001607923419214785,
+          "zero_mae_rad": 0.0249688308686018,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0012537098955363035,
+            "shoulder_lift": 0.0014879674417898059,
+            "elbow_flex": 0.0016754353418946266,
+            "wrist_flex": 0.0009226293186657131,
+            "wrist_roll": 0.00117954530287534,
+            "gripper": 0.003128254786133766
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.012857906520366669,
+            "shoulder_lift": 0.02471734955906868,
+            "elbow_flex": 0.03411007300019264,
+            "wrist_flex": 0.009858069941401482,
+            "wrist_roll": 0.012241413816809654,
+            "gripper": 0.056028109043836594
+          },
+          "jaw_nonzero_ticks": 4684,
+          "jaw_label_quantiles_rad": [
+            -0.04500001668930054,
+            -0.04500001668930054,
+            -0.04499998688697815,
+            0.06999999284744263,
+            0.2200000286102295
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.005550811272416738
+          ]
+        },
+        "right:5": {
+          "ticks": 5500,
+          "layouts": 220,
+          "mae_rad": 0.0011151281651109457,
+          "zero_mae_rad": 0.025057582184672356,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0010809525847434998,
+            "shoulder_lift": 0.0010175234638154507,
+            "elbow_flex": 0.000564462854526937,
+            "wrist_flex": 0.0011097246315330267,
+            "wrist_roll": 0.0010153151815757155,
+            "gripper": 0.001902792020700872
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.005737819708883762,
+            "shoulder_lift": 0.04195983335375786,
+            "elbow_flex": 0.04428930953145027,
+            "wrist_flex": 0.0063684722408652306,
+            "wrist_roll": 0.005478416569530964,
+            "gripper": 0.04650905355811119
+          },
+          "jaw_nonzero_ticks": 5420,
+          "jaw_label_quantiles_rad": [
+            -0.030999720096588135,
+            0.03094106912612915,
+            0.059999994933605194,
+            0.06000000238418579,
+            0.06000000238418579
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right:6": {
+          "ticks": 3520,
+          "layouts": 220,
+          "mae_rad": 0.0021163253113627434,
+          "zero_mae_rad": 0.018848687410354614,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0007406898657791317,
+            "shoulder_lift": 0.0007456287858076394,
+            "elbow_flex": 0.00011955176159972325,
+            "wrist_flex": 0.0006249469588510692,
+            "wrist_roll": 0.0007151456666179001,
+            "gripper": 0.009751974605023861
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.004389393609017134,
+            "shoulder_lift": 0.03695382922887802,
+            "elbow_flex": 0.044755782932043076,
+            "wrist_flex": 0.0035552685149013996,
+            "wrist_roll": 0.00425083888694644,
+            "gripper": 0.01918559893965721
+          },
+          "jaw_nonzero_ticks": 833,
+          "jaw_label_quantiles_rad": [
+            -0.2200000286102295,
+            0.0,
+            0.0,
+            0.0,
+            0.05500000715255737
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.020170454545454547
+          ]
+        }
+      },
+      "validation": {
+        "left:1": {
+          "ticks": 1298,
+          "layouts": 59,
+          "mae_rad": 0.0015596139710396528,
+          "zero_mae_rad": 0.017751436680555344,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0014891389291733503,
+            "shoulder_lift": 0.0017163616139441729,
+            "elbow_flex": 0.0016359221190214157,
+            "wrist_flex": 0.0011717232409864664,
+            "wrist_roll": 0.0013826434733346105,
+            "gripper": 0.0019618954975157976
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.01582566648721695,
+            "shoulder_lift": 0.028377939015626907,
+            "elbow_flex": 0.041551679372787476,
+            "wrist_flex": 0.005299656186252832,
+            "wrist_roll": 0.015453152358531952,
+            "gripper": 0.0
+          },
+          "jaw_nonzero_ticks": 0,
+          "jaw_label_quantiles_rad": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left:2": {
+          "ticks": 1180,
+          "layouts": 59,
+          "mae_rad": 0.001597347785718739,
+          "zero_mae_rad": 0.024686506018042564,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0013867594534531236,
+            "shoulder_lift": 0.0017569985939189792,
+            "elbow_flex": 0.0019610251765698195,
+            "wrist_flex": 0.0009819070110097528,
+            "wrist_roll": 0.0013010315597057343,
+            "gripper": 0.002196366200223565
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.013180183246731758,
+            "shoulder_lift": 0.024095768108963966,
+            "elbow_flex": 0.033711157739162445,
+            "wrist_flex": 0.009659560397267342,
+            "wrist_roll": 0.012514560483396053,
+            "gripper": 0.05495699122548103
+          },
+          "jaw_nonzero_ticks": 1180,
+          "jaw_label_quantiles_rad": [
+            -0.04500001668930054,
+            -0.04500001668930054,
+            -0.04499998688697815,
+            0.06999999284744263,
+            0.06999999284744263
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left:5": {
+          "ticks": 1400,
+          "layouts": 56,
+          "mae_rad": 0.0010788376675918698,
+          "zero_mae_rad": 0.025181539356708527,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0010998697252944112,
+            "shoulder_lift": 0.0009808694012463093,
+            "elbow_flex": 0.0004849425458814949,
+            "wrist_flex": 0.00107475440017879,
+            "wrist_roll": 0.0010736164404079318,
+            "gripper": 0.0017589746275916696
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.00560162914916873,
+            "shoulder_lift": 0.04203638806939125,
+            "elbow_flex": 0.04456944391131401,
+            "wrist_flex": 0.006244787480682135,
+            "wrist_roll": 0.0053590647876262665,
+            "gripper": 0.04727744683623314
+          },
+          "jaw_nonzero_ticks": 1399,
+          "jaw_label_quantiles_rad": [
+            -0.03000950813293457,
+            0.03338826447725296,
+            0.059999994933605194,
+            0.06000000238418579,
+            0.06000000238418579
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "left:6": {
+          "ticks": 599,
+          "layouts": 56,
+          "mae_rad": 0.0022615857888013124,
+          "zero_mae_rad": 0.019445637241005898,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0007902171346358955,
+            "shoulder_lift": 0.0006305674323812127,
+            "elbow_flex": 0.00010274646774632856,
+            "wrist_flex": 0.0005841236561536789,
+            "wrist_roll": 0.0007479978376068175,
+            "gripper": 0.010713864117860794
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.0050263539887964725,
+            "shoulder_lift": 0.03767576068639755,
+            "elbow_flex": 0.044954754412174225,
+            "wrist_flex": 0.003350933315232396,
+            "wrist_roll": 0.004840746521949768,
+            "gripper": 0.020825346931815147
+          },
+          "jaw_nonzero_ticks": 192,
+          "jaw_label_quantiles_rad": [
+            -0.2199999988079071,
+            0.0,
+            0.0,
+            0.0,
+            0.05500000715255737
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.00333889816360601
+          ]
+        },
+        "right:1": {
+          "ticks": 1300,
+          "layouts": 60,
+          "mae_rad": 0.0015427048783749342,
+          "zero_mae_rad": 0.017220664769411087,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0013689663028344512,
+            "shoulder_lift": 0.0016867585945874453,
+            "elbow_flex": 0.001594557543285191,
+            "wrist_flex": 0.0014457881916314363,
+            "wrist_roll": 0.0012769554741680622,
+            "gripper": 0.0018832068890333176
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.013260114006698132,
+            "shoulder_lift": 0.028765087947249413,
+            "elbow_flex": 0.042105551809072495,
+            "wrist_flex": 0.005919089075177908,
+            "wrist_roll": 0.013273531571030617,
+            "gripper": 0.0
+          },
+          "jaw_nonzero_ticks": 0,
+          "jaw_label_quantiles_rad": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right:2": {
+          "ticks": 1184,
+          "layouts": 60,
+          "mae_rad": 0.0017328268149867654,
+          "zero_mae_rad": 0.02492504008114338,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.001561927841976285,
+            "shoulder_lift": 0.0017942871199920774,
+            "elbow_flex": 0.0020936422515660524,
+            "wrist_flex": 0.0010469915578141809,
+            "wrist_roll": 0.0014692109543830156,
+            "gripper": 0.002430899301543832
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.013317296281456947,
+            "shoulder_lift": 0.025025513023138046,
+            "elbow_flex": 0.033723507076501846,
+            "wrist_flex": 0.009904523380100727,
+            "wrist_roll": 0.012598061934113503,
+            "gripper": 0.054980527609586716
+          },
+          "jaw_nonzero_ticks": 1184,
+          "jaw_label_quantiles_rad": [
+            -0.04500001668930054,
+            -0.04500001668930054,
+            -0.04499998688697815,
+            0.06999999284744263,
+            0.07000000774860382
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right:5": {
+          "ticks": 1400,
+          "layouts": 56,
+          "mae_rad": 0.0012519569136202335,
+          "zero_mae_rad": 0.025137323886156082,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0011530570918694139,
+            "shoulder_lift": 0.0011062400881201029,
+            "elbow_flex": 0.0007278078119270504,
+            "wrist_flex": 0.001272156136110425,
+            "wrist_roll": 0.0011055401992052794,
+            "gripper": 0.0021469397470355034
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.005816762335598469,
+            "shoulder_lift": 0.04222175478935242,
+            "elbow_flex": 0.044346679002046585,
+            "wrist_flex": 0.006457922980189323,
+            "wrist_roll": 0.0055481805466115475,
+            "gripper": 0.04643213003873825
+          },
+          "jaw_nonzero_ticks": 1384,
+          "jaw_label_quantiles_rad": [
+            -0.029971018433570862,
+            0.030590597540140152,
+            0.059999994933605194,
+            0.06000000238418579,
+            0.06000000238418579
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "right:6": {
+          "ticks": 896,
+          "layouts": 56,
+          "mae_rad": 0.002555179875344038,
+          "zero_mae_rad": 0.019496198743581772,
+          "mae_by_joint_rad": {
+            "shoulder_pan": 0.0008988986373879015,
+            "shoulder_lift": 0.0009188835392706096,
+            "elbow_flex": 0.00012513915135059506,
+            "wrist_flex": 0.0007845995132811368,
+            "wrist_roll": 0.0008287703967653215,
+            "gripper": 0.011774788610637188
+          },
+          "zero_by_joint_rad": {
+            "shoulder_pan": 0.004950584378093481,
+            "shoulder_lift": 0.037014175206422806,
+            "elbow_flex": 0.04491648077964783,
+            "wrist_flex": 0.004019749816507101,
+            "wrist_roll": 0.0047720628790557384,
+            "gripper": 0.021303877234458923
+          },
+          "jaw_nonzero_ticks": 234,
+          "jaw_label_quantiles_rad": [
+            -0.2200000286102295,
+            0.0,
+            0.0,
+            0.0,
+            0.05500000715255737
+          ],
+          "label_bounds_exceeded_fraction": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.020089285714285716
+          ]
+        }
+      }
+    },
+    "weighting": "equal arm/phase, equal physical layout or real trajectory within each group",
+    "seconds": 8.487244289950468
+  },
+  "feedback": {
+    "adaptive_hover": true,
+    "guarded_stages": true,
+    "overlap_handoff": true,
+    "verify_sort_grasp": true
+  },
+  "parent_sha256": "44b7cdc62c4ecf758921a2a110de50ed377c186fbcc3ee3d918578bd5388068c",
+  "actor_sha256": "702b9b0e155844ce82a4948e2614d48b43400f99bb8a9d63daf290bfd4e9f583",
+  "cache_sha256": "235264826b9069e3e8774eba91dd3650531e49cdc69aa481126f8122573ff6ce",
+  "protocol_sha256": "a11f7b125d8dbe754435d2034f36220657486c2326354db2cbb2381370685c10",
+  "nominal_sha256": "28e4b9b6dfd09a50d0f1cbb8fe4fac319e36fb2bd37e49f51b4c6a5b293e31fa",
+  "collection_seconds": 890.5283283150056,
+  "total_invocation_seconds": 938.9869007581146
+}

@@ -1,0 +1,11 @@
+{
+  "models/initial/outline.pt": "961e387aa73cba6d20264f10c7b33c1740f950e05ae8b0c73608121bfd7433fe",
+  "models/initial/front-shared/best.pt": "6769205a2d23fffe41907e1364008c883f962ab445d6d69379c3cd465ce3bbaa",
+  "models/initial/sort-bc/bc.pt": "702b9b0e155844ce82a4948e2614d48b43400f99bb8a9d63daf290bfd4e9f583",
+  "models/initial/lift-vision-rollin.pt": "501597e8ff3f384e74d7ebd50985481d2b74f912c42d495a2b7afa47a7277d1d",
+  "models/initial/stack-alignment-rollin.pt": "9e74f840f133922130c23b11123df17d03056c670fe3dc399d9f8f355e4ff837",
+  "models/vision/stack/bundle.json": "d82bf376e145e8743bf8d78b952e8635b59ac42b464640e1684ef5763c67a433",
+  "models/initial/front-shared/split_seeds.json": "d96fd05c3d9bbe8def9ca42f1d419ac68d2d79a550139e10705c501e20a8ad86",
+  "models/initial/sort-bc/protocol.json": "a11f7b125d8dbe754435d2034f36220657486c2326354db2cbb2381370685c10",
+  "models/initial/sort-bc/fit.json": "55b7c955fb561f5bd9a9ef59b3cec1b609d50e64f36fae85121731bc56889f91"
+}

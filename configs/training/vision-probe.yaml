@@ -1,4 +1,0 @@
-trainer: tabletop_vision
-task: stack
-seed: 76
-parameters: {scenes: 48}

@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 import torch
 
-from embodied_project.perception.front_supervision import audited_paths, read_data
+from embodied_project.training.vision.front_labels import audited_paths, read_data
 from embodied_project.perception.front_localizer import TASK_MANIFEST_FORMAT, load_task_front
 from embodied_project.perception.supervised_front import FORMAT, THRESHOLD, FrontOutput, SupervisedFront, load_front
-from embodied_project.perception.train_front import initialize_model, objective
-from embodied_project.policy.artifacts import digest
+from embodied_project.training.vision.fit_front import initialize_model, objective
+from embodied_project.artifacts import digest
 
 
 def test_hidden_and_unlabelled_coordinates_have_zero_training_gradient():
@@ -83,10 +83,9 @@ def test_moved_audited_scene_must_match_original_hash(tmp_path):
     scene = tmp_path/"sort"/"data"/"training"/"scene-0000000018.npz"
     scene.parent.mkdir(parents=True)
     scene.write_bytes(b"original")
-    receipt = tmp_path/"sort"/"fit-label-check"/"data_audit.json"
-    receipt.parent.mkdir()
+    receipt = tmp_path/"sort"/"labels.json"
     receipt.write_text(json.dumps(dict(complete=True, issues=[], shards=[dict(split="training",
-        path=r"Z:\machine\sort\data\training\scene-0000000018.npz", sha256=digest(scene))])), encoding="utf8")
+        path="data/training/scene-0000000018.npz", sha256=digest(scene))])), encoding="utf8")
     assert audited_paths([receipt], "training") == [scene]
     scene.write_bytes(b"changed")
     with pytest.raises(ValueError, match="changed audited scene"):
