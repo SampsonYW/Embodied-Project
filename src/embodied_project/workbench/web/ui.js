@@ -171,7 +171,3 @@ export function facts(node, pairs) {
     element("dt", {}, key), element("dd", {}, value),
   ]));
 }
-
-export function fold(title, ...children) {
-  return element("details", {class:"settings-fold"}, element("summary", {}, title), element("div", {class:"fold-body stack"}, ...children));
-}

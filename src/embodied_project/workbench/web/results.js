@@ -1,8 +1,9 @@
 import {api, byId, button, element as el, explain, field, recordingLinks, runDirectory, select, shortDate,
   stateBadge, tabs} from "./ui.js";
-import {activeState, caseInfo, caseOptions, compactNumber, concepts, conditionKey, configuredCase, fieldInfo, formatCell, formatReading, recordedPolicy,
-  kindName, outcomeInfo, reasonName, runTitle, shortId, taskName, term, uniq} from "./vocabulary.js";
-import {evaluationMethod} from "./method-views.js";
+import {caseInfo, caseOptions, configuredCase} from "./conditions.js";
+import {activeState, compactNumber, concepts, fieldInfo, formatCell, formatReading, recordedPolicy, kindName, outcomeInfo, reasonName, runTitle, shortId, taskName, term, uniq} from "./vocabulary.js";
+import {evaluationMethod} from "./report-method.js";
+import {pairEpisodes} from "./report-pairing.js";
 import {episodeConditions, episodePreview, reportConditions} from "./scene-conditions.js";
 
 const valid = (row) => row && (row.status === "success" || row.status === "failure");
@@ -51,21 +52,11 @@ function disclosure(title, ...content) {
   return el("details", {class: "result-disclosure"}, el("summary", {}, title), ...content);
 }
 
-function matchKey(row, physical, baseline=false) {
-  if (row.task == null || row.layout_id == null || row.seed == null) return null;
-  const condition = baseline ? "baseline" : row.case;
-  const parameters=physical ? conditionKey(row.perturbation || {name:row.case}) : "";
-  return JSON.stringify([row.task,condition,row.layout_id,row.seed,row.region,parameters,physical ? row.actuation?.std_rad || 0 : 0]);
-}
-function episodeIndex(rows, physical) {
-  return new Map(rows.map(row=>[matchKey(row,physical),row]).filter(([key])=>key));
-}
-
 function filterDefaults() {
   return {status: "", task: "", case: "", seed: "", favorite: false};
 }
 
-export function createResults({openTrajectory, openJob, openResults, manage, notice}) {
+export function createResults({openTrajectory, openResults, manage, notice}) {
   const directory = runDirectory("result", "results");
   const detail = byId("result-detail");
   let runs = [], run = null, activeId = null;
@@ -108,17 +99,21 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
       const all = await api("/api/runs?scope=reports", "GET", undefined, controller.signal);
       if (controller.signal.aborted) return;
       runs = all.filter((r) => r.kind === "evaluation" || r.kind === "capture");
-      if (!runs.some((r) => r.id === id)) id = runs[0]?.id || null;
+      if (!id) id = runs[0]?.id || null;
       if (id !== activeId) resetRun(id);
       directory(runs, id);
       if (!id) {
-        detail.replaceChildren(el("div", {class:"panel empty-state"}, el("h2", {}, "还没有评测报告"), el("a", {class:"button primary", href:"#experiments"}, "新建实验")));
+        detail.replaceChildren(el("div", {class:"panel empty-state"}, el("h2", {}, "还没有评测报告")));
+        return;
+      }
+      if (!runs.some(r => r.id === id)) {
+        detail.replaceChildren(el("p", {class:"panel empty-state"}, "这份报告当前不在报告目录。可从左侧选择其他报告，或在回收站查看。"));
         return;
       }
       const record = await api(reportPath(id), "GET", undefined, controller.signal);
       if (controller.signal.aborted) return;
       const signature = JSON.stringify([record.id, record.state, record.control, record.summary,
-        record.title,record.training_runs,record.environment?.policies,record.config,record.episodes,record.recordings,record.rerunnable,runs.map((r) => [r.id,r.title])]);
+        record.title,record.error,record.report_policies,record.config,record.episodes,record.recordings,record.rerunnable,runs.map((r) => [r.id,r.title])]);
       if (signature !== runSignature) {
         runSignature = signature;
         run = record;
@@ -165,7 +160,7 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     trigger.disabled = true;
     try {
       const next = await api(`${reportPath(run.id)}/rerun`, "POST", payload);
-      await openJob(next.id);
+      openResults(next.id);
     } catch (error) {
       notice(error.message, true);
     } finally {
@@ -177,7 +172,7 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
   function overview() {
     const rows=scopeRows(), validCount=rows.filter(valid).length;
     const wins=rows.filter(row=>row.status==="success").length;
-    const actions=el("div",{class:"toolbar"},action("运行监控",()=>openJob(run.id)));
+    const actions=el("div",{class:"toolbar"});
     actions.append(...recordingLinks(run.recordings));
     if (run.rerunnable) actions.append(action("复测整次运行",trigger=>rerun({},trigger)));
     const management=action("管理报告",trigger=>manage(run,trigger,async id=>{
@@ -225,16 +220,17 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
   function cohortSection() {
     const include=g=>!filters.task || g.task===filters.task;
     const cases=run.summary.by_case.filter(include), regions=run.summary.by_region.filter(include);
+    const hasPairs=cases.some(group => group.case !== "baseline" && group.paired > 0);
     const condition=row=>{const info=caseInfo(cfgCase(row));return explain(info.label,info.description);};
     const readings = cases.map((group) => {
       const values = [taskName(group.task), condition(group), `${group.successes} / ${group.completed}`,
-        percent(group.successes, group.completed), group.errors, group.interrupted,
-        group.paired ? `${group.baseline_success_to_failure ?? 0} / ${group.paired}` : "—"];
+        percent(group.successes, group.completed), group.errors, group.interrupted];
+      if (hasPairs) values.push(group.case !== "baseline" && group.paired ? `${group.baseline_success_to_failure ?? 0} / ${group.paired}` : "—");
       if (run.rerunnable) values.push(action("复测用例", (button) => rerun({cases: [`${group.task}=${group.case}`]}, button)));
       return values;
     });
-    const labels=["任务",explain("测试条件",concepts.condition),explain("成功 / 有效",concepts.valid),"成功率","异常","中断",
-      explain("默认成功转失败 / 配对","分母是能在同一布局找到默认条件以供比较的有效回合，分子是其中由成功变为未达成的回合。")];
+    const labels=["任务",explain("测试条件",concepts.condition),explain("成功 / 有效",concepts.valid),"成功率","异常","中断"];
+    if (hasPairs) labels.push(explain("默认成功转失败 / 配对","同一布局在标称条件成功、在当前条件未达成的回合数，以及有效配对数。"));
     if (run.rerunnable) labels.push("复测");
     const byRegion = regions.map((g) => [
       taskName(g.task), condition(g), formatCell(g.cell) || "—",
@@ -242,7 +238,7 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     ]);
     return el("div", {class:"cohort-analysis"},
       table(labels, readings, "本次运行暂无用例汇总。"),
-      byRegion.length ? disclosure(`位置分区明细 · ${byRegion.length}`,
+      new Set(regions.map(group => JSON.stringify(group.cell))).size > 1 ? disclosure(`位置分区明细 · ${byRegion.length}`,
         table(["任务", "条件", "区域 (x, y)", "成功 / 有效", "成功率", "异常", "中断"], byRegion)) : null);
   }
 
@@ -288,7 +284,9 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     bar.append(createFilter("status","回合结果",uniqueChoices(scope,"status","全部结果",s=>outcomeInfo(s).label)), extra);
     const section = el("div", {class:"panel-body stack corpus"});
     if (comparing) {
-      const choices = [["", "同次运行 · 默认条件"], ...runs.filter(r => r.id !== run.id)
+      const hasBaseline = scope.some(row => row.case === "baseline") && scope.some(row => row.case !== "baseline");
+      const tasks = new Set(run.config.jobs.filter(j => !filters.task || j.task === filters.task).map(j => j.task));
+      const choices = [["", hasBaseline ? "同次运行 · 标称条件" : "选择对照报告"], ...runs.filter(r => r.id !== run.id && r.task_ids.some(id => tasks.has(id)))
         .map(r => [r.id, runTitle(r)+" · "+shortDate(r.started_at)+" · "+shortId(r.id)])];
       refs.pairNote = el("p", {class:"comparison-note"});
       refs.pairNote.setAttribute("aria-live", "polite");
@@ -322,17 +320,12 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     });
   }
 
-  function referenceFor(row, index) {
-    if (!compareId && row.case === "baseline") return undefined;
-    return index.get(matchKey(row,Boolean(compareId),!compareId));
-  }
-
-  function pairDescription(filtered, index) {
+  function pairDescription(filtered, referenceFor) {
     if (comparisonError) return `读取对照失败 · ${comparisonError}`;
     if (compareId && !comparison) return "正在读取对照运行…";
     let paired = 0, currentWins = 0, referenceWins = 0, regained = 0, lost = 0;
     for (const row of filtered) {
-      const ref = referenceFor(row, index);
+      const ref = referenceFor(row);
       if (!valid(row) || !valid(ref)) continue;
       paired++;
       currentWins += Number(row.status === "success");
@@ -343,8 +336,8 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
       }
     }
     if (!filtered.length) return "当前筛选没有回合。";
-    if (!paired) return compareId ? "没有双方均完成且任务、种子、场地和实际测试条件相同的回合。同名条件的参数也须相同。" :
-      "没有可与本次标称条件配对的有效回合，可选择另一份报告作为基线。";
+    if (!paired) return compareId ? "没有可唯一匹配的有效回合。需同任务、同种子、同布局，且物理初态指纹一致。缺少指纹的记录还需测试条件相同。" :
+      "请选择同任务的另一份报告，以相同初始布局比较结果。";
     return `有效配对 ${paired} 组 · 当前成功 ${currentWins} / ${paired} · 对照成功 ${referenceWins} / ${paired} · 相对对照新增成功 ${regained}，新增失败 ${lost}`;
   }
 
@@ -352,9 +345,13 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     const configured=cfgCase(row);
     const list=el("dl",{class:"episode-fields"});
     const add=(key,value)=>{if(value!=null && value!=="") list.append(el("dt",{},key),el("dd",{},value));};
-    add("本回合扰动",episodeConditions(row,configured));
-    const method=recordedPolicy(run,row.controller), source=term("observations",row.observation_source);
-    add("控制策略",explain(method.label,method.description)); add("观测来源",explain(source.label,source.description));
+    add("开局布局与扰动",episodeConditions(row,configured));
+    const method=recordedPolicy(run,row.task,row.controller,row.actor_sha256);
+    add("控制策略",explain(method.label,method.training || method.description));
+    if (row.observation_source) {
+      const source=term("observations",row.observation_source);
+      add("观测来源",explain(source.label,source.description));
+    }
     add("结束原因",reasonName(row.termination_reason)); add("执行异常",row.error);
     add("标签",row.tags?.join("、")); add("备注",row.note);
     const definitions={...method.diagnostics};
@@ -436,12 +433,12 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     const cfg=cfgCase(row), item=caseInfo(cfg);
     const identity=el("div",{class:"episode-identity"},
       el("strong",{}, !filters.task && run.config.jobs.length>1 ? taskName(row.task)+" · " : "", explain(item.label,item.description)),
-      el("small",{class:"meta"},["种子 "+row.seed,formatCell(row.cell)].filter(Boolean).join(" · ")));
+      el("small",{class:"meta"},["种子 "+row.seed,run.config.jobs.find(j=>j.task===row.task)?.grid?.some(n=>n>1) && formatCell(row.cell)].filter(Boolean).join(" · ")));
     const preview=episodePreview(row);
     if(preview) identity.append(el("small",{class:"perturb-preview"},preview));
     if (row.favorite || row.tags?.length) identity.append(el("small", {class: "episode-tags"},
       [row.favorite ? "已收藏" : "", ...(row.tags || [])].filter(Boolean).join(" · ")));
-    const detailToggle = action("扰动与详情", (trigger) => {
+    const detailToggle = action("回合详情", (trigger) => {
       const opened = expanded.has(row.episode_id);
       if (opened) expanded.delete(row.episode_id);
       else expanded.add(row.episode_id);
@@ -475,8 +472,8 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     if (!run || !refs.episodeTable) return;
     const filtered = filterRows();
     const comparing = activePane === "comparison-pane";
-    const index = comparing ? episodeIndex(compareId ? comparison?.episodes || [] : run.episodes,Boolean(compareId)) : null;
-    if (refs.pairNote) refs.pairNote.textContent = pairDescription(filtered, index);
+    const referenceFor = comparing ? pairEpisodes(compareId ? comparison?.episodes || [] : run.episodes,Boolean(compareId)) : null;
+    if (refs.pairNote) refs.pairNote.textContent = pairDescription(filtered, referenceFor);
     const search = new URLSearchParams();
     for (const key of ["status","task","seed"]) if(filters[key]) search.set(key,filters[key]);
     if(filters.case) {
@@ -491,7 +488,7 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     choiceToolbar(filtered);
     const headings = ["任务 / 布局", "结果", "步数", ...(comparing ? ["对照"] : []), "操作"];
     if (bulk && run.rerunnable) headings.unshift("选择");
-    const rendered = filtered.slice(0, rowsLimit).flatMap((row) => episodeRow(row, comparing ? referenceFor(row, index) : null, filtered));
+    const rendered = filtered.slice(0, rowsLimit).flatMap((row) => episodeRow(row, comparing ? referenceFor(row) : null, filtered));
     const scroll = refs.episodeTable.firstElementChild?.scrollTop || 0;
     refs.episodeTable.replaceChildren(table(headings, rendered, "当前筛选没有回合。"));
     refs.episodeTable.firstElementChild.scrollTop = scroll;
@@ -502,5 +499,8 @@ export function createResults({openTrajectory, openJob, openResults, manage, not
     }));
   }
 
-  return {refresh};
+  return {refresh, needsRefresh: () => activeState(run?.state), close() {
+    loadController?.abort();
+    compareController?.abort();
+  }};
 }

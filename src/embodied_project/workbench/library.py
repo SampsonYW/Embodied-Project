@@ -14,6 +14,7 @@ from embodied_project.replay import Replay, available_episodes
 from embodied_project.replay.store import episode_context
 from embodied_project.tasks import TASKS
 from embodied_project.workspace import write_json
+from .report_data import actor_provenance, episode_context as report_episode_context
 
 
 @lru_cache(maxsize=12)
@@ -53,6 +54,7 @@ def annotate(root, key, data):
 
 
 def items(root):
+    actors = actor_provenance(root)
     notes = {p.stem: read_json(p) for p in (root / "outputs/review").glob("*.json")}
     rows = []
     for task in TASKS:
@@ -68,7 +70,9 @@ def items(root):
         notes.update({p.stem: read_json(p) for p in (path / "annotations").glob("*.json")})
         completed = {row["episode_id"]: row for row in records(path / "episodes.jsonl")}
         ids = {eid for eid, row in completed.items() if row.get("trajectory")}
-        run = summary_row(key, path, spec)
+        environment = read_json(path / "environment.json", {})
+        run = summary_row(key, path, spec, environment)
+        jobs = {job["task"]: job for job in spec["config"]["jobs"]}
         live = {}
         if run["state"] in ("running", "stopping"):
             published = set(available_episodes(path)) - completed.keys()
@@ -77,10 +81,14 @@ def items(root):
         for eid in sorted(ids):
             record = completed.get(eid) or live.get(eid, {})
             tid = f"sim~{path.name}~{eid}"
-            rows.append({"controller_label": run["policy_labels"].get(record.get("controller")), "id": tid, "title": eid, "source": "simulation", "run": path.name, "run_title": run["title"],
+            task = record.get("task", eid.split("--")[0])
+            job = jobs.get(task, {})
+            context = report_episode_context(job, record, environment.get("policies", {}), actors)
+            rows.append({"controller_label": context["policy"]["label"], "configured_case": context["configured_case"],
+                         "id": tid, "title": eid, "source": "simulation", "run": path.name, "run_title": run["title"],
                          "seed": record.get("seed"), "case": record.get("case"), "cell": record.get("cell"),
                          "perturbation": record.get("perturbation"), "controller": record.get("controller"),
-                         "task": record.get("task", eid.split("--")[0]),
+                         "task": task, "grid": job.get("grid"),
                          "frames": (record.get("replay") or {}).get("frames") or
                                    (record["steps"] + 1 if "steps" in record else None),
                          "status": record.get("status"), **notes.get(tid, {})})
@@ -142,14 +150,11 @@ def timeline(root, key):
     has_scene = (folder / "scene.npz").is_file()
     config = manifest(owner)["config"]
     policies = read_json(owner / "environment.json", {}).get("policies", {})
+    actors = actor_provenance(root)
 
     def describe(row):
-        controller = row.get("controller")
-        info = policies.get(controller, {})
-        case = next((item for job in config["jobs"] if job["task"] == row.get("task")
-                     for item in job.get("cases", []) if item["name"] == row.get("case")), None)
-        return {"configured_case": case, "policy": {"id": controller, "label": info.get("label", controller),
-                                                    "description": info.get("description", "")}}
+        job = next((job for job in config["jobs"] if job["task"] == row.get("task")), {})
+        return report_episode_context(job, row, policies, actors)
 
     if trace.is_file():
         record = next((r for r in records(owner / "episodes.jsonl") if r["episode_id"] == episode), {})

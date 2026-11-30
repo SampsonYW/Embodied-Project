@@ -1,11 +1,12 @@
 import {element as el, explain} from "./ui.js";
-import {caseInfo, conditionKey, effectFields, rounded, taskName, uniq} from "./vocabulary.js";
+import {caseInfo, conditionKey, effectFields, rounded} from "./conditions.js";
+import {cameraName, compactNumber, taskName, uniq} from "./vocabulary.js";
 
 const positionHint = "方块中心的桌面世界坐标。X、Y 为两个水平方向，单位为毫米。";
 const orientationHint = "重置并静置后实测的朝向，绕桌面的竖直轴旋转。";
-const missing = row => row.live ? "回合结束后显示" : "未记录";
 
 function readings(fields) {
+  if (!fields.length) return null;
   const grid=el("dl",{class:"perturb-grid"});
   for(const {label,mode,value,hint} of fields) {
     grid.append(el("div",{class:"perturb-item"},
@@ -21,17 +22,23 @@ function positionRule(grid) {
     hint:"种子决定开局摆放。双块任务还会让两块保持间隔。布局分区只约束红块。"};
 }
 
-function cameraDefault() {
-  return {label:"相机安装与成像",value:"使用任务标定，无额外扰动"};
-}
-
-function configuredFields(spec, grid) {
-  const fields=effectFields(spec);
-  const yaw=fields.filter(f=>f.group==="yaw"), cameras=fields.filter(f=>f.group==="camera");
-  const arm=fields.filter(f=>f.group==="robot" || f.group==="noise");
-  return [positionRule(grid), ...(yaw.length ? yaw : [{label:"方块初始朝向",value:"使用任务默认朝向"}]),
-    ...(cameras.length ? cameras : [cameraDefault()]), ...arm,
-    ...(!arm.some(f=>f.group==="noise") ? [{label:"关节执行噪声",value:"配方未设置"}] : [])];
+function reportFields(group) {
+  const fields = effectFields(group.spec);
+  if (group.grid) fields.unshift(positionRule(group.grid));
+  if (group.spec.camera_profile) {
+    const cameras = new Map();
+    for (const row of group.rows) {
+      for (const field of effectFields(row.perturbation)) {
+        if (!field.camera) continue;
+        if (!cameras.has(field.camera)) cameras.set(field.camera, new Set());
+        cameras.get(field.camera).add(field.name);
+      }
+    }
+    for (const [camera,names] of cameras) {
+      fields.push({label:cameraName(camera), mode:"已记录的改动", value:[...names].join("、")});
+    }
+  }
+  return fields;
 }
 
 function selectedCase(run, task, name) {
@@ -52,14 +59,16 @@ export function reportConditions(run, task, selected, remember) {
     for(const spec of job.cases || []) {
       if(!selectedCase(run,job.task,spec.name)) continue;
       const key=JSON.stringify([conditionKey(spec,false),caseInfo(spec).label,job.grid || [1,1]]);
-      if(!groups.has(key)) groups.set(key,{key,spec,grid:job.grid,tasks:[]});
-      groups.get(key).tasks.push(job.task);
+      if(!groups.has(key)) groups.set(key,{key,spec,grid:job.grid,tasks:[],rows:[]});
+      const group = groups.get(key);
+      group.tasks.push(job.task);
+      group.rows.push(...run.episodes.filter(row => row.task === job.task && row.case === spec.name));
     }
   }
   if(!groups.size) return null;
   const section=el("section",{class:"report-conditions"});
-  const heading=el("h3",{},"场景扰动");
-  section.setAttribute("aria-label","本次评测的场景扰动");
+  const heading=el("h3",{},"测试条件");
+  section.setAttribute("aria-label","本次评测的测试条件");
   const controls=el("div",{class:"perturb-options"});
   controls.setAttribute("role","group");
   controls.setAttribute("aria-label","选择测试条件");
@@ -70,8 +79,12 @@ export function reportConditions(run, task, selected, remember) {
     for(const button of controls.querySelectorAll("button")) button.setAttribute("aria-pressed",String(button.value===group.key));
     const tasks=uniq(group.tasks).map(taskName).join("、");
     const info=caseInfo(group.spec);
-    const caption=el("p",{class:"perturb-caption"},el("strong",{},"配方设置")," · ",info.label," · ",tasks);
-    body.replaceChildren(caption,readings(configuredFields(group.spec,group.grid)));
+    const seeds = uniq(group.rows.map(row => row.seed)).length;
+    const caption=el("p",{class:"perturb-caption"},el("strong",{},info.label)," · ",tasks,
+      seeds ? " · "+seeds+" 个已记录种子" : "");
+    body.replaceChildren(caption);
+    const grid=readings(reportFields(group));
+    if (grid) body.append(grid);
   }
   if(options.length>1) {
     const labels=options.map(g=>caseInfo(g.spec).label);
@@ -80,8 +93,8 @@ export function reportConditions(run, task, selected, remember) {
       const peers=options.filter((g,j)=>j!==i && labels[j]===name);
       let detail="";
       if(peers.length) {
-        const others=peers.map(g=>configuredFields(g.spec,g.grid));
-        const change=configuredFields(group.spec,group.grid).find(f=>others.every(rows=>!rows.some(r=>r.label===f.label && r.value===f.value)));
+        const others=peers.map(reportFields);
+        const change=reportFields(group).find(f=>others.every(rows=>!rows.some(r=>r.label===f.label && r.value===f.value)));
         detail=" · "+(change ? change.label+" "+change.value : uniq(group.tasks).map(taskName).join("、"));
       }
       const button=el("button",{type:"button",value:group.key},name+detail);
@@ -99,7 +112,7 @@ function cubeReadings(row) {
   for(const [key,name] of [["red","红块"],["green","绿块"]]) {
     const xyz=starts[key+"_position_m"] ?? (key==="red" ? starts.cube_position_world_m : null) ?? row.paths?.[key]?.[0];
     if(xyz?.length>=2) positions.push(name+"　X "+rounded(xyz[0]*1000,1)+" mm，Y "+rounded(xyz[1]*1000,1)+" mm");
-    if(Number.isFinite(yaw[key])) angles.push(name+" "+rounded(yaw[key])+"°");
+    if(Number.isFinite(yaw[key]) && rounded(yaw[key])!=="0") angles.push(name+" "+rounded(yaw[key])+"°");
   }
   return {positions,angles};
 }
@@ -107,25 +120,26 @@ function cubeReadings(row) {
 export function episodeConditions(row, configured=row.configured_case) {
   const spec=row.perturbation;
   const {positions,angles}=cubeReadings(row);
-  const fields=[{label:"方块起始位置",mode:positions.length ? "开局实测" : "",value:positions.join("\n") || missing(row),hint:positionHint}];
+  const fields=[];
+  if (positions.length) fields.push({label:"方块起始位置",mode:"开局实测",value:positions.join("\n"),hint:positionHint});
   const effects=effectFields(spec || {},row.actuation);
   const ranges=effectFields(configured).filter(f=>f.mode==="每局均匀抽样");
   const yawRange=ranges.find(f=>f.key==="cube_yaw_deg");
-  if(angles.length || !effects.some(f=>f.group==="yaw")) {
-    fields.push({label:"方块初始朝向",mode:angles.length ? "开局实测" : "",value:angles.join("　") || missing(row),
+  if(angles.length) {
+    fields.push({label:"方块初始朝向",mode:"开局实测",value:angles.join("　"),
       hint:orientationHint+(yawRange ? " 配方范围为 "+yawRange.value+"。" : "")});
   }
   for(const entry of effects) {
-    if(angles.length && entry.group==="yaw") continue;
+    if(entry.group==="yaw" && Number.isFinite(row.initial_cube_yaw_deg?.[entry.key.startsWith("green") ? "green" : "red"])) continue;
     const range=ranges.find(f=>f.label===entry.label) || (entry.group==="yaw" ? yawRange : null);
-    fields.push(range ? {...entry,mode:"本局抽样",hint:entry.hint+" 配方范围为 "+range.value+"。"} : entry);
+    if (range) fields.push({...entry,mode:"本局抽样",hint:entry.hint+" 配方范围为 "+range.value+"。"});
+    else fields.push(entry.camera && configured?.camera_profile ? {...entry,mode:"本局抽样"} : entry);
   }
-  if(!effects.some(f=>f.group==="camera")) fields.push(spec ? cameraDefault() : {label:"相机安装与成像",value:missing(row)});
-  if(!effects.some(f=>f.group==="noise")) fields.push({label:"关节执行噪声",value:spec ? "本局未记录噪声参数" : missing(row)});
   return readings(fields);
 }
 
 export function episodePreview(row) {
   const angle=row.initial_cube_yaw_deg?.red, ev=row.perturbation?.images?.front?.exposure_ev;
-  return [Number.isFinite(angle) ? "红块 "+rounded(angle,1)+"°" : "", Number.isFinite(ev) ? "前视曝光 "+rounded(ev)+" EV" : ""].filter(Boolean).join(" · ");
+  return [Number.isFinite(angle) && rounded(angle,1)!=="0" ? "红块 "+rounded(angle,1)+"°" : "",
+    Number.isFinite(ev) && ev!==0 ? "前视曝光 "+compactNumber(Number(ev.toPrecision(3)))+" EV" : ""].filter(Boolean).join(" · ");
 }

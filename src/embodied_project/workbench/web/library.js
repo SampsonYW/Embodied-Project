@@ -1,23 +1,24 @@
-import {caseInfo,formatCell,shortId,taskTitle} from "./vocabulary.js";
+import {caseInfo} from "./conditions.js";
+import {formatCell, shortId, taskTitle} from "./vocabulary.js";
 import {api, byId, element as el, notice, option, revealDirectorySelection, taskName} from "./ui.js";
 import {closePlayer, openPlayer} from "./player.js";
 
 const sourceLabels = {eai:"实机示教", simulation:"仿真轨迹"};
 
-export function createLibrary(capabilities) {
+export function createLibrary(catalog) {
   const list = byId("trajectory-list");
   const search = byId("trajectory-search"), source = byId("trajectory-source"), task = byId("trajectory-task");
   const favorite = byId("trajectory-favorite");
   const back = byId("back-to-report");
   let rows = [], selected = null, sequence = 0;
   source.append(...Object.entries(sourceLabels).map(([id, label]) => option(id, label)));
-  task.append(...capabilities.tasks.map(item => option(item.id, taskName(item.id))));
+  task.append(...catalog.tasks.map(item => option(item.id, taskName(item.id))));
 
   function rowTitle(row) {
     return row.seed == null ? (row.source==="simulation" ? taskName(row.task)+" · 录制中" : taskTitle(row.title,[row.task])) : taskName(row.task) + " · 种子 " + row.seed;
   }
   function condition(row) {
-    return row.case ? caseInfo(row.perturbation || {name:row.case}) : null;
+    return row.case ? caseInfo(row.configured_case || row.perturbation || {name:row.case}) : null;
   }
   function visibleRows() {
     const query = search.value.trim().toLowerCase();
@@ -32,7 +33,7 @@ export function createLibrary(capabilities) {
     list.replaceChildren(...items.map(row => {
       const info=condition(row);
       const secondary = [row.run_title ? taskTitle(row.run_title,[row.task]) : sourceLabels[row.source], info?.label,
-        formatCell(row.cell),row.controller_label || row.controller, row.run ? "#"+shortId(row.run) : null,
+        row.grid?.some(n=>n>1) && formatCell(row.cell),row.controller_label || row.controller, row.run ? "#"+shortId(row.run) : null,
         row.frames != null ? row.frames+" 帧" : null,
         row.favorite ? "已收藏" : null].filter(Boolean);
       const link = el("a", {class:"list-item", href:"#trajectory/"+encodeURIComponent(row.id)},

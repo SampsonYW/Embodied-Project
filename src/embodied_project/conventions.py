@@ -16,6 +16,7 @@ JOINT_NAMES = (
 CAMERA_NAMES = ("front", "left_wrist", "right_wrist")
 
 DEFAULT_ACTION_NOISE_STD_RAD = 0.003
+DEFAULT_INITIAL_QPOS_RAD = (0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
 
 NUM_ARMS = len(ARM_NAMES)
 JOINTS_PER_ARM = len(JOINT_NAMES)

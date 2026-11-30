@@ -3,14 +3,11 @@ import {setupHelp} from "./help.js";
 import {createReportManagement} from "./report-management.js";
 import {api, byId, notice, setupDirectories} from "./ui.js";
 import {createLibrary} from "./library.js";
-import {createMonitor} from "./monitor.js";
 import {createResults} from "./results.js";
 import {showCourseResults} from "./course.js";
 
 const sections = [...document.querySelectorAll("[data-page]")];
-let page, view, reportView, library, composer, monitor, results, management;
-let copiedRun;
-const openJob = id => navigate("job/" + encodeURIComponent(id));
+let page, reportView, library, results, management;
 
 function navigate(hash) {
   if (location.hash.slice(1) === hash) void route();
@@ -19,25 +16,13 @@ function navigate(hash) {
 
 function showPage(name) {
   if (page === "trajectories" && name !== page) library.close();
+  if (page === "results" && name !== page) results.close();
   if (page !== name) window.scrollTo(0, 0);
   page = name;
   for (const link of sections) {
     const active = link.dataset.page === name;
     byId("page-" + link.dataset.page).hidden = !active;
     if (active) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
-}
-
-function showExperiment(monitoring) {
-  const active = monitoring ? "monitor" : "compose";
-  if (view !== active) window.scrollTo(0, 0);
-  view = active;
-  byId("job-form").hidden = monitoring;
-  byId("job-monitor").hidden = !monitoring;
-  for (const name of ["compose", "monitor"]) {
-    const link = byId("nav-"+name);
-    if (name === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
 }
@@ -58,20 +43,10 @@ async function route() {
       for (const [node,active] of [[byId("nav-reports"),key==="results"],[byId("nav-trash"),key==="trash"]]) {
         if(active) node.setAttribute("aria-current","page"); else node.removeAttribute("aria-current");
       }
-      if(key==="trash") await management.refresh(); else await results.refresh(id);
+      if (key==="trash") { results.close(); await management.refresh(); } else await results.refresh(id || null);
     } else if (["experiments", "recipe", "runs", "job"].includes(key)) {
-      showPage("experiments");
-      const monitoring = key === "runs" || key === "job";
-      showExperiment(monitoring);
-      if (monitoring) await monitor.refresh(id);
-      if (!monitoring) {
-        const {createComposer} = await import("./launcher.js");
-        composer ??= createComposer(openJob, type => navigate("experiments/" + type));
-        const type = key === "recipe" || !["evaluation","capture","training"].includes(id) ? "evaluation" : id;
-        const copy = copiedRun?.kind === type ? copiedRun : null;
-        copiedRun = null;
-        await composer.open(type,{recipeId:key==="recipe" ? id : null, copy});
-      }
+      const report = key === "job" && id?.startsWith("e~") ? "/" + encodeURIComponent(id) : "";
+      location.replace("#results" + report);
     } else {
       const entering = page !== "trajectories";
       showPage("trajectories");
@@ -95,11 +70,7 @@ async function start() {
     const openResults = id => navigate(id ? "results/" + encodeURIComponent(id) : "results");
     management = createReportManagement(openResults);
     library = createLibrary(catalog);
-    monitor = createMonitor(openResults, run => {
-      copiedRun = run;
-      navigate("experiments/" + run.kind);
-    });
-    results = createResults({openJob, openResults, manage:management.manage, notice, openTrajectory:(id, other, report) => {
+    results = createResults({openResults, manage:management.manage, notice, openTrajectory:(id, other, report) => {
       const path = [id, other].filter(Boolean).map(encodeURIComponent).join("/");
       navigate("trajectory/" + path + "?report=" + encodeURIComponent(report));
     }});
@@ -108,12 +79,10 @@ async function start() {
     await route();
     let syncing = false;
     setInterval(async () => {
-      if (syncing || document.hidden || page !== "results" && !(page === "experiments" && view === "monitor")) return;
+      if (syncing || document.hidden || page !== "results" || reportView !== "results" || !results.needsRefresh()) return;
       syncing = true;
       try {
-        if (page === "results" && reportView === "trash") await management.refresh();
-        else if (page === "results") await results.refresh();
-        else await monitor.refresh();
+        await results.refresh();
         byId("connection-status").textContent = "已连接";
       } catch (error) {
         if (error.name !== "AbortError") byId("connection-status").textContent = "连接中断";

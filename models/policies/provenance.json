@@ -1,0 +1,23 @@
+{
+  "219f89a62367d89552e817b9c5c36ec46c61f5843589f05b7569c2c3a78ea2c0": {
+    "task": "lift",
+    "controller": "metric_contact",
+    "label": "接触策略 · 模仿学习",
+    "training": "用成功的专家示范拟合抓取阶段的关节残差。",
+    "model": "接触 GRU 输出右臂六个关节的局部修正。"
+  },
+  "fc7586378664588a27f5a5e25a7b52ef00487a81e4964d4d74098d96afe1917e": {
+    "task": "stack",
+    "controller": "metric_stack",
+    "label": "抓取与精放 · 模仿学习",
+    "training": "先模仿专家抓取，再固定抓取策略，单独拟合精放示范。",
+    "model": "抓取阶段使用接触 GRU，精放 GRU 输出三维位置修正和松爪信号。"
+  },
+  "1908b491bc278df2bdb5412712425f0c0e2ec2f446e7a3c12143428faa35d1a5": {
+    "task": "sort",
+    "controller": "metric_contact",
+    "label": "双臂接触策略 · 强化学习",
+    "training": "从模仿学习权重出发，以整局分拣成功为奖励，用同一布局的其他尝试作基线进行 RLOO 更新。",
+    "model": "左右臂分阶段调用同一个接触 GRU，输出活动臂六个关节的局部修正。"
+  }
+}

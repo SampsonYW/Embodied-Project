@@ -1,4 +1,5 @@
-import {caseInfo,concepts,taskTitle,term} from "./vocabulary.js";
+import {caseInfo} from "./conditions.js";
+import {concepts, taskTitle, term} from "./vocabulary.js";
 import {chartFrameAt, drawJointChart, drawPaths} from "./charts.js";
 import {OrbitView} from "./orbit.js";
 import {episodeConditions} from "./scene-conditions.js";
@@ -228,14 +229,15 @@ class Player {
     const panel=byId("playback-conditions");
     const series=[["本回合",this.data],...(this.compare ? [["对照回合",this.baseline]] : [])]
       .filter(([,data])=>data?.source==="simulation");
-    panel.hidden=!series.length;
-    if (!series.length) { panel.replaceChildren(); return; }
-    const content=series.map(([label,data])=>{
+    const content=series.flatMap(([label,data])=>{
+      const fields=episodeConditions(data);
+      if (!fields) return [];
       const name=caseInfo(data.configured_case || data.perturbation || {name:data.case}).label;
-      return element("section",{},element("p",{class:"perturb-caption"},element("strong",{},label+"实际条件"),
-        " · "+name+(data.seed!=null ? " · 种子 "+data.seed : "")),episodeConditions(data));
+      return [element("section",{},element("p",{class:"perturb-caption"},element("strong",{},label),
+        " · "+name+(data.seed!=null ? " · 种子 "+data.seed : "")),fields)];
     });
-    panel.replaceChildren(element("h3",{},"场景扰动"),...content);
+    panel.hidden=!content.length;
+    panel.replaceChildren(...(content.length ? [element("h3",{},"开局布局与扰动"),...content] : []));
   }
 
   setup() {

@@ -1,6 +1,10 @@
 """Chinese display names and scientific meanings published by the local workbench."""
 
 
+from embodied_project.conventions import DEFAULT_INITIAL_QPOS_RAD
+from embodied_project.tasks import TASKS
+
+
 def terms(rows):
     return {key: {"label": label, "description": description} for key, label, description in rows}
 
@@ -15,18 +19,6 @@ _TASKS = terms([
 TERMS = {
     "cases": terms([
         ("baseline", "标称条件", "使用配方的默认摆放规则、相机和关节设置，作为参考。"),
-        ("combined_random", "位置、朝向与相机联合随机", "每个种子生成一整组摆放与成像条件。抽样范围见配置，实际抽到的值见回合详情。"),
-        ("front_mount", "前相机安装扰动", "考察前相机位置或朝向改变时的表现，具体安装和成像改动见本次回合。"),
-        ("joint_offset", "关节起点与执行偏置", "改变起始关节角度，或对下发目标施加持续的关节偏差。"),
-        ("front_left", "前相机横向偏移", "把前相机沿安装坐标横向移动。"),
-        ("front_shift", "前相机平移", "移动前相机安装点，方块在图像中的位置随之改变。"),
-        ("front_pitch_up", "前相机俯仰偏移", "改变前相机俯仰角，测试视角变化。"),
-        ("wrist_yaw_left", "腕部相机水平偏转", "绕腕部相机安装坐标的竖直轴旋转视角。"),
-        ("wrist_dim", "腕部图像变暗", "降低腕部相机图像的曝光。"),
-        ("front_warm", "前视画面偏暖", "分别改变前视画面红、绿、蓝通道的增益。"),
-        ("wrist_warm", "腕部画面偏暖", "分别改变腕部画面红、绿、蓝通道的增益。"),
-        ("cube_yaw_30", "红块转动 30°", "围绕桌面法向旋转红块，检查不同朝向的抓取表现。"),
-        ("left_wrist_tilt", "左腕相机倾斜", "改变左腕相机的安装角度。"),
         ("manual", "人工操作", "操作者控制机械臂并结束或重置本回合。"),
     ]),
     "observations": terms([
@@ -34,15 +26,12 @@ TERMS = {
         ("camera", "相机与关节", "策略可以读取图像和关节角度，仿真物体真值仅供评价使用。"),
         ("sim_truth", "仿真真实位姿", "诊断对照直接读取仿真器里的物体位置与朝向。实机部署时需要另外测量。"),
     ]),
-    "recipes": terms([
-        ("combined-random", "三项课程任务 · 100 组组合随机", "每项 100 个新场景，同时随机化方块位置、朝向和前相机形变，关节执行加入逐步噪声。"),
-        ("tabletop-heldout", "三项课程任务 · 固定条件对照", "同一批布局分别测试标称、前相机安装偏移和关节偏置。"),
-        ("course-reference", "课程任务 · 固定示教", "三个课程任务分别回放固定示教，观察不同起始布局下的成功率。"),
-        ("lift-robustness", "举块 · 感知扰动对照", "在多个起始区域逐项改变相机安装、成像或方块朝向。"),
-        ("lift-pose", "举块 · 相机估计位姿", "从相机图像估计红块位置后抓取。"),
-        ("lift-oracle", "举块 · 已知真实位姿", "使用仿真器提供的红块位置，帮助定位控制环节的问题。"),
-        ("reference", "举块 · 相机变化录像", "回放固定关节动作，观察相机安装与色彩变化。"),
-        ("smoke", "环境与录像自检", "用短回合检查运行和录像链路。"),
+    "reasons": terms([
+        ("motion_complete_without_success", "动作序列结束，未达到任务判据", ""),
+        ("grasp_missed", "验抓判定抓空", ""),
+        ("alignment_unconfirmed", "未确认叠放对齐", ""),
+        ("right_grasp_unconfirmed", "未确认右手抓稳", ""),
+        ("left_grasp_unconfirmed", "未确认左手抓稳", ""),
     ]),
     "metrics": terms([
         ("success", "任务成功", "当前回合是否满足该任务的全部成功判据。"),
@@ -65,3 +54,9 @@ TERMS = {
 
 def task_info(key):
     return _TASKS.get(key, {})
+
+
+def catalog():
+    tasks = [{"id": key, **task_info(key), "arms": task.arms, "cameras": task.cameras,
+              "course": task.course_benchmark} for key, task in TASKS.items()]
+    return {"terms": TERMS, "tasks": tasks, "default_initial_qpos_rad": DEFAULT_INITIAL_QPOS_RAD}

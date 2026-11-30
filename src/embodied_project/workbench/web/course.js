@@ -1,6 +1,5 @@
-import {byId, button, element as el} from "./ui.js";
+import {api, byId, button, element as el} from "./ui.js";
 import {cameraName, pct, term} from "./vocabulary.js";
-import {loadCourseResults} from "./course-data.js";
 
 const dateFormat = new Intl.DateTimeFormat("zh-CN", {year:"numeric", month:"2-digit", day:"2-digit"});
 let request;
@@ -48,7 +47,7 @@ function reportLink(title, url, description) {
 }
 
 function resultRow(taskName, report) {
-  const heading = el("div", {class:"course-row-head"}, el("h3", {}, "课程成功率"));
+  const heading = el("div", {class:"course-row-head"}, el("h3", {}, "仿真成功率"));
   const row = el("section", {class:"course-result"}, heading);
   if (!report) {
     row.append(el("p", {class:"course-pending"}, "尚未发布"));
@@ -102,7 +101,7 @@ export async function showCourseResults() {
   const cards = byId("course-tasks");
   cards.setAttribute("aria-busy", "true");
   try {
-    const data = await loadCourseResults(controller.signal);
+    const data = await api("/api/course", "GET", undefined, controller.signal);
     if (!controller.signal.aborted) render(data);
   } catch (error) {
     if (controller.signal.aborted) return;

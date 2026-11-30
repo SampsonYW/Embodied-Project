@@ -255,30 +255,6 @@ export function chartFrameAt(canvas, times, clientX) {
   return lo > 0 && time - times[lo - 1] <= times[lo] - time ? lo - 1 : lo;
 }
 
-/** Draw a trainer-defined scalar at its original reported steps. */
-export function drawMetrics(canvas, rows, name, info) {
-  const label=info.label, suffix=info.format==="percent" ? "%" : "";
-  const scale=suffix ? 100 : 1;
-  const s = surface(canvas, name ? `训练指标 ${label}` : "训练指标");
-  if (!s) return;
-  const points = (rows || []).filter(row => Number.isFinite(row.step) && Number.isFinite(row.metrics?.[name]))
-    .sort((a, b) => a.step - b.step);
-  if (!points.length) {
-    empty(s, "尚无该指标的记录");
-    return;
-  }
-  const xs = points.map(row => row.step);
-  const ys = points.map(row => scale*row.metrics[name]);
-  const area = plotArea(s, header(s, label, []));
-  const coords = axes(s, area, bounds(xs, 0), bounds(ys, 0.08), " 步",true,suffix);
-  linePlot(s, coords, xs, ys, {color: s.colors[0]});
-  const last = points.at(-1);
-  const value = ys.at(-1);
-  marker(s.ctx, coords.x(last.step), coords.y(value), s.colors[0]);
-  canvas.setAttribute("aria-label", `${label} 曲线，第 ${last.step} 步记录值为 ${numberLabel(value)}${suffix}`);
-}
-
-/** Draw XY projections from world-space metres, using the same length scale on both axes. */
 export function drawPaths(canvas, paths, frameIndex) {
   const s = surface(canvas, "世界坐标系桌面 XY 轨迹，单位米");
   if (!s) return;

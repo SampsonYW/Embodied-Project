@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#142b30">
-  <title>SO-101 实验工作台</title>
+  <title>SO-101 评测工作台</title>
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./course.css">
   <script type="module" src="./app.js"></script>
@@ -14,13 +14,12 @@
   <a class="skip-link" href="#workspace">跳至工作区</a>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#trajectories" aria-label="SO-101 实验工作台首页">
+      <a class="brand" href="#trajectories" aria-label="SO-101 评测工作台首页">
         <span class="brand-mark" aria-hidden="true"><span class="arm-link"></span><span class="arm-jaw"></span></span>
-        <span class="brand-name">SO-101</span><span class="brand-caption">实验工作台</span>
+        <span class="brand-name">SO-101</span><span class="brand-caption">评测工作台</span>
       </a>
       <nav class="main-nav" aria-label="工作区">
         <a href="#trajectories" data-page="trajectories" aria-current="page"><span class="nav-icon icon-traces" aria-hidden="true"></span>轨迹库</a>
-        <a href="#experiments" data-page="experiments"><span class="nav-icon icon-sliders" aria-hidden="true"></span>实验台</a>
         <a href="#results" data-page="results"><span class="nav-icon icon-results" aria-hidden="true"></span>评测复盘</a>
         <a href="#course" data-page="course"><span class="nav-icon icon-course" aria-hidden="true"></span>课程实验</a>
       </nav>
@@ -42,7 +41,7 @@
           <div id="trajectory-directory-body" class="directory-body">
             <div class="library-filters">
               <label class="search-field"><span class="search-icon" aria-hidden="true"></span>
-                <input id="trajectory-search" type="search" placeholder="搜索回合、实验或标签" aria-label="搜索轨迹">
+                <input id="trajectory-search" type="search" placeholder="搜索回合、报告或标签" aria-label="搜索轨迹">
               </label>
               <div class="field-grid">
                 <label class="field" for="trajectory-source">来源<select id="trajectory-source"><option value="">全部来源</option></select></label>
@@ -72,7 +71,7 @@
               </label>
             </div>
           </section>
-          <section id="playback-conditions" class="panel playback-conditions" aria-label="本回合场景扰动" hidden></section>
+          <section id="playback-conditions" class="panel playback-conditions" aria-label="本回合开局布局与扰动" hidden></section>
           <section id="inspector" class="panel inspector" aria-label="轨迹分析" hidden>
             <div id="inspection-tabs" class="panel-tabs" role="tablist" aria-label="轨迹分析工具"></div>
             <div id="joint-panel" class="inspector-pane" hidden>
@@ -95,50 +94,10 @@
       </div>
     </section>
 
-    <section id="page-experiments" class="page" aria-labelledby="title-experiments" hidden>
-      <header class="page-heading"><h1 id="title-experiments">实验台</h1>
-        <nav class="view-switch" aria-label="实验台视图"><a href="#experiments" id="nav-compose">新建实验</a><a href="#runs" id="nav-monitor">运行监控</a></nav>
-      </header>
-      <form id="job-form" class="compose-layout">
-        <section class="panel job-config" aria-labelledby="new-job-title">
-          <header class="panel-head"><h2 id="new-job-title">实验配置</h2></header>
-          <div class="panel-body stack">
-            <fieldset id="job-kind" class="choice-group"><legend>实验类型</legend>
-              <div class="kind-options">
-                <label><input type="radio" name="kind" value="evaluation" checked>策略评测</label>
-                <label><input type="radio" name="kind" value="capture">轨迹采集</label>
-                <label><input type="radio" name="kind" value="training">模型训练</label>
-              </div>
-            </fieldset>
-            <div id="job-fields" class="stack"></div>
-          </div>
-        </section>
-        <section class="panel submission-panel" aria-labelledby="submission-title">
-          <header class="panel-head"><h2 id="submission-title">提交预览</h2></header>
-          <div class="panel-body stack">
-            <dl id="job-preview" class="facts"></dl>
-            <label class="field" for="job-title">运行名称<input id="job-title" type="text" placeholder="可选" maxlength="140"></label>
-            <div id="job-validation" class="form-feedback" role="status"></div>
-            <div class="submit-actions"><button id="job-submit" class="button primary" type="submit">启动评测</button><button id="job-validate" class="button" type="button">检查配置</button></div>
-          </div>
-        </section>
-      </form>
-      <div id="job-monitor" class="master-detail" hidden>
-        <aside id="job-directory" class="panel directory" aria-labelledby="job-list-title">
-          <header class="panel-head"><h2 id="job-list-title">运行目录</h2><div class="toolbar"><output id="job-count" class="count"></output><button class="button quiet directory-toggle" type="button" aria-controls="job-directory-body" aria-expanded="false">展开目录</button></div></header>
-          <div id="job-directory-body" class="directory-body">
-            <div class="library-filters"><label class="search-field"><span class="search-icon" aria-hidden="true"></span><input id="job-search" type="search" placeholder="搜索名称、任务或状态" aria-label="搜索运行"></label><label class="field" hidden>按任务筛选<select id="job-task" aria-label="运行目录任务"></select></label></div>
-            <div id="job-list" class="record-list" aria-label="运行记录"></div>
-          </div>
-        </aside>
-        <div id="job-detail" class="stack" aria-label="作业详情"></div>
-      </div>
-    </section>
-
     <section id="page-results" class="page" aria-labelledby="title-results" hidden>
       <header class="page-heading"><h1 id="title-results">评测复盘</h1><div class="toolbar">
         <nav class="view-switch" aria-label="报告位置"><a href="#results" id="nav-reports">报告</a><a href="#trash" id="nav-trash">回收站</a></nav>
-        <a class="button" href="#experiments">新建实验</a></div></header>
+      </div></header>
       <div id="active-reports" class="master-detail">
         <aside id="result-directory" class="panel directory" aria-labelledby="run-list-title">
           <header class="panel-head"><h2 id="run-list-title">报告目录</h2><div class="toolbar"><output id="result-count" class="count"></output><button class="button quiet directory-toggle" type="button" aria-controls="result-directory-body" aria-expanded="false">展开目录</button></div></header>
@@ -159,7 +118,7 @@
       <header class="course-heading">
         <div>
           <h1 id="title-course">课程实验</h1>
-          <p>按多个随机种子统计整局成功率。画面按评测轨迹重建，可切换前视与腕部相机。</p>
+          <p>三个基准任务在课程场景中按种子独立重置，每局按整项任务判定成败。前视和腕视回放按保存的轨迹重建。</p>
         </div>
         <div id="course-summary" class="course-summary" hidden></div>
       </header>

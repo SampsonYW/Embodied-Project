@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from embodied_project.conventions import DEFAULT_INITIAL_QPOS_RAD
 from embodied_project.workspace import PROJECT_ROOT
 from embodied_project.rig import SO101_URDF
 
@@ -61,7 +62,7 @@ class SO101Config:
 
     urdf_path: Path = SO101_URDF
     collision_urdf_path: Path = DEFAULT_SO101_COLLISION_URDF
-    initial_qpos: tuple[float, ...] = (0.0, 0.0, 0.0, 0.0, 0.0, 1.0)
+    initial_qpos: tuple[float, ...] = DEFAULT_INITIAL_QPOS_RAD
     stiffness: tuple[float, ...] = (45.0, 45.0, 35.0, 25.0, 18.0, 12.0)
     damping: tuple[float, ...] = (4.5, 4.5, 3.5, 2.5, 1.8, 1.2)
     force_limit: tuple[float, ...] = (10.0, 10.0, 10.0, 8.0, 6.0, 5.0)
