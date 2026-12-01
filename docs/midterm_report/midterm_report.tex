@@ -1,0 +1,251 @@
+\documentclass{article}
+
+\usepackage[final]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{caption}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue!60!black
+}
+
+\definecolor{perBg}{HTML}{EEF8F6}
+\definecolor{perBd}{HTML}{28887A}
+\definecolor{plnBg}{HTML}{FFF8EE}
+\definecolor{plnBd}{HTML}{C98A2C}
+\definecolor{polBg}{HTML}{FDF2EE}
+\definecolor{polBd}{HTML}{C85A3B}
+\definecolor{outBg}{HTML}{EEF8F1}
+\definecolor{outBd}{HTML}{2E8555}
+\definecolor{slateBar}{HTML}{3B6998}
+\definecolor{tealBar}{HTML}{2A9D8F}
+\definecolor{inkDark}{HTML}{1E293B}
+\definecolor{inkMute}{HTML}{475569}
+
+\title{Visuomotor Policy Learning for Tabletop Manipulation on LeRobot SO-101}
+
+\author{%
+  \begin{tabular}[t]{@{}c@{}}
+    \textbf{Zihang Ma} \\
+    \normalfont\small Tsinghua University \\
+    \normalfont\small ID: 2025011043 \\
+    \texttt{\scriptsize zh-ma25@mails.tsinghua.edu.cn}
+  \end{tabular}
+  \hspace{0.55em}
+  \begin{tabular}[t]{@{}c@{}}
+    \textbf{Yiwen Tang} \\
+    \normalfont\small Tsinghua University \\
+    \normalfont\small ID: 2025011017 \\
+    \texttt{\scriptsize tyw25@mails.tsinghua.edu.cn}
+  \end{tabular}
+  \hspace{0.55em}
+  \begin{tabular}[t]{@{}c@{}}
+    \textbf{Haoran Gong} \\
+    \normalfont\small Tsinghua University \\
+    \normalfont\small ID: 2025011058 \\
+    \texttt{\scriptsize gonghr25@mails.tsinghua.edu.cn}
+  \end{tabular}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present our mid-term progress on \textbf{Track~1 (LeRobot SO-101)}, building simulation environments and deployable visuomotor policies for \emph{Lift}, \emph{Stack}, and \emph{Sort}. Rather than mapping raw pixels directly to joint commands from limited demonstrations, we separate multi-view 3D perception from control, combining stage-level inverse kinematics with a recurrent residual policy trained via imitation and reinforcement learning. Across 50 seeded trials per task in simulation, our policies reach \textbf{98\%}, \textbf{80\%}, and \textbf{82\%} success rates on \emph{Lift}, \emph{Stack}, and \emph{Sort}.
+\end{abstract}
+
+\section{Problem Setup and Benchmark Tasks}
+Our work uses the dual-arm 6-DoF LeRobot SO-101 setup with one wide-angle distorted overhead RGB camera and two wrist RGB cameras. Matching the real-robot interface (\texttt{get\_actions}/\texttt{reset}), policies map RGB frames, a task prompt, and joint positions $q_t$ to target joint commands ($q^{\mathrm{cmd}}_t \in \mathbb{R}^6$ or $\mathbb{R}^{12}$). We reproduce all three benchmarks as Gym-style environments in the SAPIEN simulator with calibrated cameras, seeded $3\text{ cm}$-cube resets, and automated success checks:
+\begin{itemize}[leftmargin=1.4em, itemsep=1pt, topsep=1pt, parsep=0pt]
+  \item \textbf{Lift} (\emph{single arm}): Pick up a red cube from the right zone and hold it at least $5\text{ cm}$ above the table.
+  \item \textbf{Stack} (\emph{single arm}): Place a red cube stably on top of a green cube within a $6\text{ mm}$ horizontal offset.
+  \item \textbf{Sort} (\emph{dual arm}): Coordinate both arms to move mixed red and green cubes into their respective target zones.
+\end{itemize}
+
+\begin{figure}[h!]
+\centering
+\resizebox{0.80\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily,
+  card/.style={
+    rounded corners=4.5pt, line width=0.85pt, align=center,
+    inner xsep=8pt, inner ysep=6pt, text=inkDark
+  },
+  per/.style={card, fill=perBg, draw=perBd, minimum width=2.95cm, minimum height=1.35cm},
+  pln/.style={card, fill=plnBg, draw=plnBd, minimum width=3.05cm, minimum height=0.82cm},
+  pol/.style={card, fill=polBg, draw=polBd, minimum width=3.05cm, minimum height=0.82cm},
+  outc/.style={card, fill=outBg, draw=outBd, minimum width=2.15cm, minimum height=1.05cm},
+  sumc/.style={circle, draw=inkDark!80, fill=white, line width=0.85pt, inner sep=2.2pt, font=\small\bfseries},
+  arr/.style={-{Stealth[length=4.8pt,width=3.6pt]}, line width=0.85pt, draw=inkDark!75},
+  fbarr/.style={-{Stealth[length=4.2pt,width=3.2pt]}, line width=0.75pt, densely dashed, draw=inkMute}
+]
+
+\node[inner sep=0pt] (im1) at (0, 0.72) {\includegraphics[width=1.42cm]{figures/thumb_front.png}};
+\node[font=\tiny\sffamily\color{inkMute}, anchor=south] at ($(im1.north)+(0,1pt)$) {Overhead RGB};
+
+\node[inner sep=0pt] (im2) at (0, -0.72) {\includegraphics[width=1.42cm]{figures/thumb_wrist.png}};
+\node[font=\tiny\sffamily\color{inkMute}, anchor=north] at ($(im2.south)-(0,1pt)$) {Wrist RGB + $q_t$};
+
+\node[per] (perc) at (3.25, 0.0) {{\footnotesize\bfseries Multi-View Perception}\\[1.5pt]{\tiny\color{inkMute} Global XY \& Wrist 3D Pose}};
+
+\node[pln] (st)  at (7.45, 0.72) {{\footnotesize\bfseries Stage Motion Planner}\\[0.5pt]{\tiny\color{inkMute} Nominal IK Trajectory}};
+\node[pol] (gru) at (7.45, -0.72) {{\footnotesize\bfseries Residual GRU Policy}\\[0.5pt]{\tiny\color{inkMute} Fine Contact Correction}};
+
+\node[sumc] (sum) at (9.80, 0.0) {$+$};
+\node[outc] (cmd) at (11.55, 0.0) {{\footnotesize\bfseries Joint Targets}\\[1pt]{\tiny\color{inkMute} $q^{\mathrm{cmd}}_t$}};
+
+\draw[arr] (im1.east) -- ++(0.42,0) |- ($(perc.west)+(0,0.26)$);
+\draw[arr] (im2.east) -- ++(0.42,0) |- ($(perc.west)+(0,-0.26)$);
+
+\draw[arr] ($(perc.east)+(0,0.26)$) -- ++(0.50,0) |- (st.west);
+\draw[arr] ($(perc.east)+(0,-0.26)$) -- ++(0.50,0) |- (gru.west);
+
+\draw[fbarr] (st.south) -- node[right=2.5pt, font=\tiny\sffamily\color{inkMute}]{$q^{\mathrm{nom}}_t$} (gru.north);
+
+\draw[arr] (st.east) -| (sum.north);
+\draw[arr] (gru.east) -| node[pos=0.26, below=1pt, font=\tiny\sffamily\color{polBd!90!black}]{$\Delta q_t$} (sum.south);
+\draw[arr] (sum.east) -- (cmd.west);
+
+\end{tikzpicture}%
+}
+\caption{Overview of our modular visuomotor pipeline from multi-camera inputs to joint commands.}
+\label{fig:arch}
+\end{figure}
+
+\section{System Overview and Method}
+End-to-end image-to-action policies easily overfit on 250 demonstrations under millimeter-scale tolerances. We instead organize our system into three components (Figure~\ref{fig:arch}):
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt, topsep=1pt, parsep=0pt]
+  \item \textbf{Multi-View Perception:} Vision models map camera frames to explicit 3D task-space coordinates, isolating control from lens distortion. The overhead view localizes tabletop $(x,y)$ positions for global routing, while the wrist view fuses close-range RGB with $q_t$ to estimate 3D fingertip offsets and stacking alignment under top-view occlusion.
+  \item \textbf{Stage Planning and Residual Control:} A finite-state motion planner uses damped inverse kinematics (IK) to produce smooth nominal trajectories $q^{\mathrm{nom}}_t$ for free-space motion and dual-arm coordination. During contact phases, a recurrent GRU predicts bounded joint residuals $\Delta q_t$ from short perceptual-proprioceptive history, paired with wrist-view grasp retry and release checks.
+  \item \textbf{Policy Training:} Perception models use supervised regression in simulation. Control policies are pretrained on the real-world course demonstrations, trained with Behavioral Cloning (BC) on successful simulation rollouts, and fine-tuned via critic-free leave-one-out RL (RLOO) to improve dual-arm \emph{Sort}.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.242\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/panel_lift.png}\\[1pt]
+  {\scriptsize (a) \textbf{Lift} (front + wrist)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.242\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/panel_stack_wrist.png}\\[1pt]
+  {\scriptsize (b) \textbf{Stack} (wrist view)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.242\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/panel_stack_front.png}\\[1pt]
+  {\scriptsize (c) \textbf{Stack} (completed)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.242\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{figures/panel_sort.png}\\[1pt]
+  {\scriptsize (d) \textbf{Sort} (front + wrist)}
+\end{minipage}
+\caption{Example simulation rollouts from the distorted overhead camera and $50^\circ$-FOV wrist cameras.}
+\label{fig:rollouts}
+\end{figure}
+
+\section{Implementation and Preliminary Results}
+We have implemented all three simulation environments, collected expert datasets exceeding the $50\%$ course requirement, packaged our models behind the standard deployment API, and built a web trajectory replay viewer. Validation confirms sub-millimeter localization on clear tabletop views ($6.6\text{--}8.7\text{ mm}$ in 3D), while the residual GRU reduces contact-phase joint tracking error by $7\text{--}13\times$ over nominal IK (Figure~\ref{fig:chart_tab}, left) and cuts fine stacking offset from $1.08\text{ mm}$ to $0.57\text{ mm}$. Across 50 held-out seeds per task (Figure~\ref{fig:rollouts}; Figure~\ref{fig:chart_tab}, right), all policies clear the $50\%$ full-credit threshold, with occasional failures from $>6\text{ mm}$ stack offsets or cubes resting on zone borders.
+
+\begin{figure}[h!]
+\centering
+\begin{minipage}[c]{0.40\textwidth}
+  \centering
+  \begin{tikzpicture}
+  \begin{axis}[
+    ybar=3pt,
+    bar width=8pt,
+    width=\linewidth,
+    height=3.35cm,
+    axis x line*=bottom,
+    axis y line*=left,
+    axis line style={draw=inkDark!70, line width=0.6pt},
+    tick style={draw=inkDark!60},
+    ymin=0, ymax=28,
+    ytick={0,10,20},
+    ylabel={\scriptsize\sffamily Joint MAE (mrad)},
+    ylabel style={yshift=-3pt, text=inkDark},
+    symbolic x coords={Lift,Stack,Sort},
+    xtick=data,
+    tick label style={font=\scriptsize\sffamily, text=inkDark},
+    nodes near coords,
+    every node near coord/.append style={font=\tiny\sffamily\bfseries, text=inkDark, yshift=0.5pt},
+    legend style={
+      at={(0.5,1.06)}, anchor=south, legend columns=2,
+      font=\tiny\sffamily, draw=none, fill=none,
+      /tikz/every even column/.append style={column sep=6pt}
+    },
+    legend image code/.code={
+      \draw[#1, rounded corners=1pt, line width=0.4pt] (0cm,-0.08cm) rectangle (0.22cm,0.12cm);
+    },
+    enlarge x limits=0.26,
+    ymajorgrids=true,
+    grid style={dashed, black!14}
+  ]
+  \addplot[fill=slateBar!82, draw=slateBar!95!black, rounded corners=0.8pt] coordinates {(Lift,22.0) (Stack,21.2) (Sort,21.7)};
+  \addplot[fill=tealBar!88, draw=tealBar!95!black, rounded corners=0.8pt] coordinates {(Lift,2.8) (Stack,3.3) (Sort,1.6)};
+  \legend{Nominal IK, Residual GRU}
+  \end{axis}
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.58\textwidth}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3.8pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabular}{@{}lcccl@{}}
+  \toprule
+  \textbf{Task} & \textbf{3D Pose Err.} & \textbf{Success Rate} & \textbf{Avg.\ Steps} & \textbf{Typical Failure} \\
+  \midrule
+  \textbf{Lift} & $6.65\text{ mm}$ & \textbf{49/50 (98\%)} & $83.1 / 200$ & Grasp slip (1) \\
+  \textbf{Stack} & $6.62\text{ mm}$ & \textbf{40/50 (80\%)} & $201.6 / 400$ & Offset $>6\text{ mm}$ (10) \\
+  \textbf{Sort} & $8.68\text{ mm}$ & \textbf{41/50 (82\%)} & $337.0 / 400$ & On zone border (9) \\
+  \bottomrule
+  \end{tabular}
+\end{minipage}
+\caption{\emph{Left:} Contact-phase joint tracking error (nominal IK vs.\ residual GRU). \emph{Right:} 3D perception error and 50-seed benchmark evaluation.}
+\label{fig:chart_tab}
+\end{figure}
+
+\section{Remaining Work and Schedule}
+\noindent\begin{minipage}{\textwidth}
+\centering
+\captionsetup{type=table,skip=4pt}
+\captionof{table}{Planned schedule through final project submission (December 2026 -- January 2027).}
+\label{tab:timeline}
+\scriptsize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.24\textwidth}>{\raggedright\arraybackslash}p{0.49\textwidth}@{}}
+\toprule
+\textbf{Timeline} & \textbf{Milestone} & \textbf{Planned Activities and Deliverables} \\
+\midrule
+Dec 3 -- Dec 9 & Real-Robot Readiness & Calibrate joint offsets and camera extrinsics; verify inference latency on the RTX~4070 test host. \\
+Mid-Dec (Week~14) & \textbf{On-Site Robot Test} & Evaluate \emph{Lift}, \emph{Stack}, and \emph{Sort} on the physical dual-arm setup and refine sim-to-real calibration. \\
+Mid-Dec -- Dec 24 & Extended Exploration & Survey related work, explore extended task and method designs, and run module ablations. \\
+Dec 25 -- Dec 30 & \textbf{In-Class Presentation} & Prepare demonstration videos, experimental analyses, and final presentation slides (Dec~30). \\
+Dec 31 -- Jan 6 & \textbf{Final Written Report} & Organize reproducible code and checkpoints; complete and submit the final report (Jan~6, 2027). \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+\end{document}
