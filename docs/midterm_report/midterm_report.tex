@@ -95,7 +95,7 @@ Our work uses the dual-arm 6-DoF LeRobot SO-101 setup with one wide-angle distor
   outc/.style={card, fill=outBg, draw=outBd, minimum width=2.15cm, minimum height=1.05cm},
   sumc/.style={circle, draw=inkDark!80, fill=white, line width=0.85pt, inner sep=2.2pt, font=\small\bfseries},
   arr/.style={-{Stealth[length=4.8pt,width=3.6pt]}, line width=0.85pt, draw=inkDark!75},
-  fbarr/.style={-{Stealth[length=4.2pt,width=3.2pt]}, line width=0.75pt, densely dashed, draw=inkMute}
+  fbarr/.style={-{Stealth[length=4.2pt,width=3.2pt]}, line width=0.75pt, draw=inkMute}
 ]
 
 \node[inner sep=0pt] (im1) at (0, 0.72) {\includegraphics[width=1.42cm]{figures/thumb_front.png}};
@@ -115,8 +115,9 @@ Our work uses the dual-arm 6-DoF LeRobot SO-101 setup with one wide-angle distor
 \draw[arr] (im1.east) -- ++(0.42,0) |- ($(perc.west)+(0,0.26)$);
 \draw[arr] (im2.east) -- ++(0.42,0) |- ($(perc.west)+(0,-0.26)$);
 
-\draw[arr] ($(perc.east)+(0,0.26)$) -- ++(0.50,0) |- (st.west);
-\draw[arr] ($(perc.east)+(0,-0.26)$) -- ++(0.50,0) |- (gru.west);
+\coordinate (percTurn) at ($(perc.east)!0.4!(st.west)$);
+\draw[arr] ($(perc.east)+(0,0.26)$) -| (percTurn |- st.west) -- (st.west);
+\draw[arr] ($(perc.east)+(0,-0.26)$) -| (percTurn |- gru.west) -- (gru.west);
 
 \draw[fbarr] (st.south) -- node[right=2.5pt, font=\tiny\sffamily\color{inkMute}]{$q^{\mathrm{nom}}_t$} (gru.north);
 
@@ -143,7 +144,7 @@ End-to-end image-to-action policies easily overfit on 250 demonstrations under m
 \begin{minipage}[t]{0.242\textwidth}
   \centering
   \includegraphics[width=\linewidth]{figures/panel_lift.png}\\[1pt]
-  {\scriptsize (a) \textbf{Lift} (front + wrist)}
+  {\scriptsize (a) \textbf{Lift} (overhead + wrist)}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.242\textwidth}
   \centering
@@ -158,14 +159,14 @@ End-to-end image-to-action policies easily overfit on 250 demonstrations under m
 \begin{minipage}[t]{0.242\textwidth}
   \centering
   \includegraphics[width=\linewidth]{figures/panel_sort.png}\\[1pt]
-  {\scriptsize (d) \textbf{Sort} (front + wrist)}
+  {\scriptsize (d) \textbf{Sort} (overhead + wrist)}
 \end{minipage}
 \caption{Example simulation rollouts from the distorted overhead camera and $50^\circ$-FOV wrist cameras.}
 \label{fig:rollouts}
 \end{figure}
 
 \section{Implementation and Preliminary Results}
-We have implemented all three simulation environments, collected expert datasets exceeding the $50\%$ course requirement, packaged our models behind the standard deployment API, and built a web trajectory replay viewer. Validation confirms sub-millimeter localization on clear tabletop views ($6.6\text{--}8.7\text{ mm}$ in 3D), while the residual GRU reduces contact-phase joint tracking error by $7\text{--}13\times$ over nominal IK (Figure~\ref{fig:chart_tab}, left) and cuts fine stacking offset from $1.08\text{ mm}$ to $0.57\text{ mm}$. Across 50 held-out seeds per task (Figure~\ref{fig:rollouts}; Figure~\ref{fig:chart_tab}, right), all policies clear the $50\%$ full-credit threshold, with occasional failures from $>6\text{ mm}$ stack offsets or cubes resting on zone borders.
+We have implemented all three simulation environments, collected expert datasets exceeding the $50\%$ course requirement, packaged our models behind the standard deployment API, and built a web trajectory replay viewer. Across the three tasks, 3D localization errors ranged from $6.6$ to $8.7\text{ mm}$. The residual GRU reduces contact-phase joint tracking error by $7\text{--}13\times$ over nominal IK (Figure~\ref{fig:chart_tab}, left) and cuts fine stacking offset from $1.08\text{ mm}$ to $0.57\text{ mm}$. Across 50 held-out seeds per task (Figure~\ref{fig:rollouts}; Figure~\ref{fig:chart_tab}, right), all policies clear the $50\%$ full-credit threshold, with occasional failures from $>6\text{ mm}$ stack offsets or cubes resting on zone borders.
 
 \begin{figure}[h!]
 \centering
