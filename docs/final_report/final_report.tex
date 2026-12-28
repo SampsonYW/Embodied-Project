@@ -1,0 +1,487 @@
+\documentclass{article}
+
+\usepackage[final]{neurips_2026}
+\makeatletter
+\renewcommand{\@noticestring}{Final Report, Embodied Artificial Intelligence (2026), Track 1: LeRobot SO-101.}
+\makeatother
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{caption}
+\captionsetup[table]{skip=5pt}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue!60!black
+}
+
+\setcitestyle{numbers,square}
+\newcommand{\panel}[2]{\begin{minipage}[t]{0.243\textwidth}\centering\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{inkMute}{white}{\includegraphics[width=\dimexpr\linewidth-0.8pt\relax]{figures/#1.jpg}}\\[-1pt]{\scriptsize #2}\end{minipage}}
+
+\definecolor{perBg}{HTML}{EEF8F6}
+\definecolor{perBd}{HTML}{28887A}
+\definecolor{plnBg}{HTML}{FFF8EE}
+\definecolor{plnBd}{HTML}{C98A2C}
+\definecolor{polBg}{HTML}{FDF2EE}
+\definecolor{polBd}{HTML}{C85A3B}
+\definecolor{outBg}{HTML}{EEF8F1}
+\definecolor{outBd}{HTML}{2E8555}
+\definecolor{slateBar}{HTML}{3B6998}
+\definecolor{tealBar}{HTML}{2A9D8F}
+\definecolor{inkDark}{HTML}{1E293B}
+\definecolor{inkMute}{HTML}{475569}
+
+\title{Staged Visuomotor Control with Learned\\Contact Residuals on LeRobot SO-101}
+
+\author{%
+  \begin{tabular}[t]{@{}c@{}}
+    \textbf{Zihang Ma} \\
+    \normalfont\small Tsinghua University \\
+    \normalfont\small ID: 2025011043 \\
+    \texttt{\scriptsize zh-ma25@mails.tsinghua.edu.cn}
+  \end{tabular}
+  \hspace{0.55em}
+  \begin{tabular}[t]{@{}c@{}}
+    \textbf{Yiwen Tang} \\
+    \normalfont\small Tsinghua University \\
+    \normalfont\small ID: 2025011017 \\
+    \texttt{\scriptsize tyw25@mails.tsinghua.edu.cn}
+  \end{tabular}
+  \hspace{0.55em}
+  \begin{tabular}[t]{@{}c@{}}
+    \textbf{Haoran Gong} \\
+    \normalfont\small Tsinghua University \\
+    \normalfont\small ID: 2025011058 \\
+    \texttt{\scriptsize gonghr25@mails.tsinghua.edu.cn}
+  \end{tabular}
+}
+
+\usepackage{needspace}
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We build simulated versions of the three SO-101 benchmark tasks, \emph{Lift}, \emph{Stack} and \emph{Sort}, together with a fourth task of our own, \emph{Tower}, in which the arm lifts two stacked cubes by the lower one, tosses the upper cube and catches it again. All policies act from RGB images and joint readings. For the benchmark tasks, a vision module first reports the cube positions, and a stage motion planner then computes the motion from them. While the gripper is in contact, a recurrent network also corrects the joints. These corrections are learned by imitation and, for \emph{Sort}, further refined by reinforcement learning. For \emph{Tower}, the parameters of a planned toss are chosen by the outcome of whole episodes. On 50 test layouts per task, the policies succeed in 98\%, 80\%, 82\% and 82\% of the episodes.
+\end{abstract}
+
+\section{Introduction}
+In this project, we develop policies that move 3\,cm cubes with two low-cost SO-101 arms, using one distorted overhead camera and a camera on each wrist. This is difficult for two reasons. First, there are few demonstrations, with 250 real trajectories over three tasks. Second, the tolerances are small: a stacked cube, for example, may be at most 6\,mm off centre. Errors of a few millimetres therefore decide the outcome, and they arise in different places: in the camera estimate, in the grasp, and when the gripper opens.
+
+Because these errors have different sources, we divide the task into consecutive steps. First, a vision network estimates the positions of the cubes from the images. A controller then uses these positions to plan the motion of the arm. However, both the estimate and the motion can be off by a few millimetres. This matters little while the arm is moving freely, but it can cause a failure once the gripper touches a cube. During contact, we therefore use a second network that makes small corrections to the motion.
+
+In the three benchmark tasks, a cube is either held by the gripper or at rest. To study a more dynamic kind of manipulation, we also design a task of our own, \emph{Tower}.
+
+\section{Related Work}
+\paragraph{Imitation from demonstrations.} Two designs are widely used on small datasets. ACT~\citep{zhao2023act} predicts chunks of future actions with a transformer, which reduces compounding error. Diffusion Policy~\citep{chi2023diffusion}, in turn, generates action sequences by iterative denoising. Both designs, however, need demonstrations that cover the test distribution. Since we have only 50 to 100 real trajectories per task, we use the real data to pretrain a small contact network and then generate corrective labels in simulation, where an expert can be queried in any state.
+
+\paragraph{Vision-language-action models.} Models such as $\pi_0$~\citep{black2024pi0} are pretrained on large multi-robot datasets and then fine-tuned to a new robot. SmolVLA~\citep{shukor2025smolvla} brings the same idea to a compact model, which is available in the LeRobot library~\citep{cadene2026lerobot}. The strength of these models is generalization over objects and instructions. Our tasks, in contrast, have fixed instructions and known cubes but tolerances of a few millimetres, so we focus on metric perception and contact.
+
+\paragraph{Visual servoing and residual learning.} Visual servoing closes the control loop on image features or on a pose estimated from them~\citep{chaumette2006visual}. Our controller belongs to the second family, because it keeps updating the estimated cube position from the wrist camera during contact. Residual reinforcement learning, in turn, adds a learned correction to a conventional controller~\citep{johannink2019residual}. Following this line, we add a bounded residual to an inverse-kinematics controller.
+
+\paragraph{Reinforcement learning.} Learning can start from demonstrations instead of exploring from scratch, as in human-in-the-loop reinforcement learning on real robots~\citep{luo2025hilserl}. In our tasks, a value function is difficult to learn, because the only reward is binary and comes at the end of an episode. The leave-one-out estimator avoids the value function by drawing several samples for the same input and using the other samples as the baseline~\citep{kool2019buy,ahmadian2024back}. Since a simulator can reset the same layout exactly, this estimator transfers directly to our setting.
+
+\paragraph{Simulation and transfer.} Domain randomization varies the simulated images so that reality looks like another variation~\citep{tobin2017domain}. We apply it to the cameras and also vary the mass and friction of the cubes. ManiSkill3~\citep{tao2025maniskill3} and RoboTwin~\citep{mu2025robotwin} provide simulated manipulation tasks on SAPIEN~\citep{xiang2020sapien}, the simulator we use.
+
+\paragraph{Dynamic manipulation.} An object can also be controlled without being grasped. For example, Lynch and Mason analyse throwing and catching with a single joint~\citep{lynch1999dynamic}, and Woodruff and Lynch plan motions through a sequence of contact modes~\citep{woodruff2017planning}. \emph{Tower} follows such a sequence. Its closest learned precedent is pancake flipping, where a skill initialized by demonstration is improved from the return of whole attempts~\citep{kormushev2010robot}. Such a motion can even run open loop, as in a robot that juggles a ball without sensing it~\citep{reist2012design}. For throwing and catching varied objects, TossingBot learns a residual on the release velocity given by a ballistic model~\citep{zeng2020tossingbot}, while DexCatch learns to catch with dexterous hands~\citep{lan2025dexcatch}.
+
+\section{Tasks}
+\label{sec:tasks}
+\paragraph{Environments.} We build the four tasks as Gymnasium environments in SAPIEN, using the URDF model of the SO-101 arms and the measured lens distortion of the overhead camera. In each environment, \texttt{reset} with a fixed seed reproduces the same layout, while \texttt{step} advances the simulation by one control step and then checks the success predicate of the task.
+
+\paragraph{Interface.} At each control step, the policy receives RGB images from the cameras that it requests, together with the measured joint positions and the task name. From these it returns absolute joint position targets in radians. For \emph{Lift}, \emph{Stack} and \emph{Tower} there are six values (five arm joints and the gripper of the right arm), and for \emph{Sort} there are twelve, left arm first. The cameras also differ between tasks: \emph{Lift} and \emph{Stack} use the overhead and right wrist cameras, \emph{Sort} uses all three, and \emph{Tower} uses only the first overhead image. The overhead camera is the one that the course materials call the front camera. The environment then gives a reward of 1 on success and 0 otherwise. Simulator state is used only for training labels and scoring. The coordinates of the scene are listed in Appendix~\ref{app:training}.
+
+\begin{table}[t]
+\centering
+\caption{Task definitions. The reset draws each cube uniformly inside its cell, inset by half a cube, with 0$^\circ$ yaw. Layouts of \emph{Stack} and \emph{Sort} are redrawn until the centres differ by more than 3.2\,cm along $x$ or $y$. \emph{Tower} draws one position for the pre-built stack. Every episode starts with 24 settling steps.}
+\label{tab:tasks}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.20\textwidth}>{\raggedright\arraybackslash}p{0.43\textwidth}cl@{}}
+\toprule
+\textbf{Task} & \textbf{Start} & \textbf{Success predicate} & \textbf{Steps} & \textbf{Test seeds} \\
+\midrule
+\textbf{Lift} & Red cube, right cell & Lowest cube point at least 5\,cm above the table for 5 consecutive steps & 200 & 261900002--149 \\
+\textbf{Stack} & Red and green, right cell & Green on the table; red supported by green, at most 6\,mm off centre in $xy$ and within 3\,mm of the correct height; both settled and free of the robot for 8 steps & 400 & 264300002--149 \\
+\textbf{Sort} & Red and green, centre cell & Full footprint of red inside the right cell and of green inside the left cell; both on the table, settled and released for 8 steps & 400 & 267600002--149 \\
+\textbf{Tower} & Red on top of green, centre cell & Both fingers hold green at least 3\,cm above the table for 20 steps; red then rises at least 8\,mm clear of green, lands on it and rests for 20 steps. Fails if the gripper touches red, the stack breaks, or green shifts by more than 2\,cm in $xy$ & 700 & 270900002--149 \\
+\bottomrule
+\end{tabular}
+
+\vspace{2pt}
+{\footnotesize Test seeds advance in steps of 3, which gives 50 layouts per task. The seed fixes the layout and the camera perturbation. ``Settled'' means below 0.02\,m/s and 0.5\,rad/s.}
+\end{table}
+
+Table~\ref{tab:tasks} defines the tasks, and Figure~\ref{fig:success} shows one successful episode of each.
+
+\paragraph{Trajectories.} Every evaluation episode is stored at 20\,Hz with joint states, commands, rewards, cube poses and the camera perturbation, so that all camera views can be rendered again. In total, the release contains 400 such policy trajectories, 100 per task, of which 329 are successful. Under nominal cameras, the success rate of every task is above the 50\% required by the course.
+
+\begin{figure}[t]
+\centering
+\panel{ok_lift_1}{\textbf{Lift}: start}\hfill\panel{ok_lift_2}{gripper closed}\hfill\panel{ok_lift_3}{same step, wrist view}\hfill\panel{ok_lift_4}{success, step 86}\\[4pt]
+\panel{ok_stack_1}{\textbf{Stack}: start}\hfill\panel{ok_stack_2}{red carried to green}\hfill\panel{ok_stack_3}{alignment, wrist view}\hfill\panel{ok_stack_4}{success, step 191}\\[4pt]
+\panel{ok_sort_1}{\textbf{Sort}: start}\hfill\panel{ok_sort_2}{red placed on the right}\hfill\panel{ok_sort_3}{left arm lifts green}\hfill\panel{ok_sort_4}{success, step 334}\\[4pt]
+\panel{ok_tower_1}{\textbf{Tower}: start}\hfill\panel{ok_tower_2}{lifted by the green cube}\hfill\panel{ok_tower_3}{red in free flight, step 212}\hfill\panel{ok_tower_4}{caught and held, step 240}
+\caption{Successful test episodes, rendered from the recorded trajectories (seeds 261900140, 264300002, 267600002 and 270900077). \emph{Tower} is shown from a side view that the policy does not see. The overhead view keeps the lens distortion that the policy sees. The right arm works on the left side of the image.}
+\label{fig:success}
+\end{figure}
+
+\section{Method for the Benchmark Tasks}
+\label{sec:method}
+\begin{figure}[t]
+\centering
+\resizebox{0.80\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily,
+  card/.style={
+    rounded corners=4.5pt, line width=0.85pt, align=center,
+    inner xsep=8pt, inner ysep=6pt, text=inkDark
+  },
+  per/.style={card, fill=perBg, draw=perBd, minimum width=2.95cm, minimum height=1.35cm},
+  pln/.style={card, fill=plnBg, draw=plnBd, minimum width=3.05cm, minimum height=0.82cm},
+  pol/.style={card, fill=polBg, draw=polBd, minimum width=3.05cm, minimum height=0.82cm},
+  outc/.style={card, fill=outBg, draw=outBd, minimum width=2.15cm, minimum height=1.05cm},
+  sumc/.style={circle, draw=inkDark!80, fill=white, line width=0.85pt, inner sep=2.2pt, font=\small\bfseries},
+  arr/.style={-{Stealth[length=4.8pt,width=3.6pt]}, line width=0.85pt, draw=inkDark!75},
+  fbarr/.style={-{Stealth[length=4.2pt,width=3.2pt]}, line width=0.75pt, draw=inkMute}
+]
+
+\node[inner sep=0pt] (im1) at (0, 0.72) {\includegraphics[width=1.42cm]{figures/thumb_front.png}};
+\node[font=\tiny\sffamily\color{inkMute}, anchor=south] at ($(im1.north)+(0,1pt)$) {Overhead RGB};
+
+\node[inner sep=0pt] (im2) at (0, -0.72) {\includegraphics[width=1.42cm]{figures/thumb_wrist.png}};
+\node[font=\tiny\sffamily\color{inkMute}, anchor=north] at ($(im2.south)-(0,1pt)$) {Wrist RGB + $q_t$};
+
+\node[per] (perc) at (3.25, 0.0) {{\footnotesize\bfseries Multi-View Perception}\\[1.5pt]{\tiny\color{inkMute} Global XY \& Wrist 3D Pose}};
+
+\node[pln] (st)  at (7.45, 0.72) {{\footnotesize\bfseries Stage Motion Planner}\\[0.5pt]{\tiny\color{inkMute} Nominal IK Trajectory}};
+\node[pol] (gru) at (7.45, -0.72) {{\footnotesize\bfseries Residual GRU Policy}\\[0.5pt]{\tiny\color{inkMute} Fine Contact Correction}};
+
+\node[sumc] (sum) at (9.80, 0.0) {$+$};
+\node[outc] (cmd) at (11.55, 0.0) {{\footnotesize\bfseries Joint Targets}\\[1pt]{\tiny\color{inkMute} $q^{\mathrm{cmd}}_t$}};
+
+\draw[arr] (im1.east) -- ++(0.42,0) |- ($(perc.west)+(0,0.26)$);
+\draw[arr] (im2.east) -- ++(0.42,0) |- ($(perc.west)+(0,-0.26)$);
+
+\coordinate (percTurn) at ($(perc.east)!0.4!(st.west)$);
+\draw[arr] ($(perc.east)+(0,0.26)$) -| (percTurn |- st.west) -- (st.west);
+\draw[arr] ($(perc.east)+(0,-0.26)$) -| (percTurn |- gru.west) -- (gru.west);
+
+\draw[fbarr] (st.south) -- node[right=2.5pt, font=\tiny\sffamily\color{inkMute}]{$q^{\mathrm{nom}}_t$} (gru.north);
+
+\draw[arr] (st.east) -| (sum.north);
+\draw[arr] (gru.east) -| node[pos=0.26, below=1pt, font=\tiny\sffamily\color{polBd!90!black}]{$\Delta q_t$} (sum.south);
+\draw[arr] (sum.east) -- (cmd.west);
+
+\end{tikzpicture}%
+}
+\caption{Control pipeline. Vision reports metric positions. The stage motion planner chooses the phase and the nominal joint target $q_t^{\mathrm{nom}}$. In contact phases a GRU adds a bounded correction $\Delta q_t$.}
+\label{fig:arch}
+\end{figure}
+
+Figure~\ref{fig:arch} shows the parts of the policy, and Appendix~\ref{app:training} lists the network sizes and the training settings.
+
+\subsection{Perception}
+\paragraph{Overhead view.} The overhead image is read by a small convolutional network. For each colour, it predicts a mask, a visibility score and the table position $(x,y)$ through a soft-attention readout. The network differs between the tasks. \emph{Lift} uses this shared network after fine-tuning, while \emph{Stack} averages three networks: the shared one, a fine-tuned copy and one trained from scratch on \emph{Stack}. \emph{Sort} instead uses a frozen detector encoder built on ResNet-18~\citep{he2016resnet} with calibrated heads. The position is trained with a Huber loss in metres that turns linear at 5\,mm, and only on frames in which the cube is visible. In addition to the position, the cube heading is estimated geometrically, by fitting the outline of a projected cube to the image.
+
+\paragraph{Wrist view.} The wrist images are processed separately. For them, the first stages of a frozen ResNet-18 feed separate heads for each arm and colour. The heads also receive the six joint angles of that arm, and they predict the position of the cube centre relative to the midpoint between the finger pads, as well as its visibility. For \emph{Stack}, an additional alignment head estimates the horizontal offset of red over green, the vertical gap, and whether the cube is ready to be released. Its training label is ``ready'' when the offset is at most 5.5\,mm and the gap at most 3\,mm.
+
+\subsection{Stage motion planner}
+Each task is a fixed sequence of phases. The gripper approaches, descends, closes and lifts, and for \emph{Stack} and \emph{Sort} it then transports, lowers, releases and retreats. In each phase, the target is converted into joint angles by iterative inverse kinematics. The command is then interpolated over the phase. For \emph{Lift} and \emph{Stack}, the grasp and placement points are also shifted by a small linear function of the cube position, which was tuned by random search~\citep{mania2018simple}.
+
+Visual checks connect the phases. After the gripper closes, the wrist and overhead readings must agree that the cube rises with it; otherwise the controller opens the gripper and tries again. \emph{Lift} and \emph{Stack} allow one such retry, and \emph{Sort} allows one per arm. In addition, \emph{Stack} checks the cube after release and can recentre it. In \emph{Sort}, the left arm may start its approach once the right arm has left the shared area.
+
+\subsection{Contact residual}
+The planned motion still leaves small errors at contact. During descend, close, lower and release, a recurrent policy therefore corrects the nominal target:
+\begin{equation}
+q_t^{\mathrm{cmd}} = q_t^{\mathrm{nom}} + b \odot \tanh\!\big(f_\theta(o_{t-3:t})\big), \qquad b=(0.035,\,0.045,\,0.045,\,0.05,\,0.07,\,0.22)\ \mathrm{rad}.
+\label{eq:residual}
+\end{equation}
+Here, each $o_t$ contains the vision outputs, the measured joints, the nominal target, the phase and the arm, and $f_\theta$ is a recurrent network (GRU). The bound $b$ limits the correction to a few degrees at the arm joints but leaves more freedom at the jaw.
+
+For the last centimetres of placement, \emph{Stack} replaces this residual with a separate GRU. At each step, this network outputs a Cartesian step of at most 2\,mm and a release vote, and the gripper opens after three consecutive positive votes. If this does not happen within 40 alignment steps, the episode ends as a failure.
+
+\subsection{Training}
+\paragraph{Imitation.} The contact network is trained on real data first and on simulated data afterwards. It is pretrained on the 250 real demonstrations, where it predicts the difference between the commanded and the measured joints. That output head is then discarded, and training continues in simulation. There, an expert that knows the true cube pose demonstrates the contact phases, and the network is fitted to its residuals. Only phases that the physics confirms as successful become labels. Finally, the \emph{Stack} placement policy is fitted while the grasp policy stays frozen.
+
+To make the policy robust, the training layouts are randomized in cube yaw, mass, friction, camera pose, distortion, exposure, colour and blur, with the ranges given in Appendix~\ref{app:training}.
+
+\paragraph{Reinforcement learning.} For \emph{Sort}, training then continues with reinforcement learning from the imitation weights. For each layout, we run $K=4$ episodes with sampled residuals and give episode $i$ the reward $r_i\in\{0,1\}$, the outcome of the whole task. The gradient over $N$ episodes is
+\begin{equation}
+\nabla_\theta J \approx \frac{1}{N}\sum_{i=1}^{N} \Big(r_i-\frac{1}{K-1}\sum_{j\neq i} r_j\Big)\sum_{t}\nabla_\theta \log\pi_\theta(a_{i,t}\mid o_{i,t}),
+\label{eq:rloo}
+\end{equation}
+where $j$ runs over the other episodes of the same layout. Each episode is thus compared with the others on its layout, and if all four end alike, the layout contributes nothing. The released policy was trained for 576 episodes.
+
+\paragraph{Released policies.} As a result, \emph{Lift} and \emph{Stack} use the imitation weights, while \emph{Sort} uses the reinforcement-learning weights. This choice was made on separate screening layouts, before the test seeds were run.
+
+\section{Evaluation of the Benchmark Tasks}
+\label{sec:results}
+\paragraph{Protocol.} Each policy is run once on 50 fixed seeds in two conditions. The \emph{nominal} condition uses the calibrated cameras. The \emph{perturbed} condition instead moves each active camera by up to 6\,mm and rotates it by up to $4^\circ$ per axis, and it also varies distortion, exposure, colour and blur within the ranges given in Appendix~\ref{app:training}. Since layouts and physics are identical in both conditions, the results can be compared in pairs. Commands are executed without added noise, and every episode counts. All intervals are 95\% Wilson score intervals~\citep{wilson1927probable}.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[c]{0.40\textwidth}
+\includegraphics[width=\linewidth]{figures/success.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.57\textwidth}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Task} & \textbf{Cameras} & \textbf{Success} & \textbf{95\% interval} & \textbf{Steps} \\
+\midrule
+\textbf{Lift} & nominal & \textbf{49/50 (98\%)} & 89.5--99.6\% & 83 \\
+ & perturbed & \textbf{50/50 (100\%)} & 92.9--100\% & 83 \\
+\textbf{Stack} & nominal & \textbf{40/50 (80\%)} & 67.0--88.8\% & 202 \\
+ & perturbed & \textbf{22/50 (44\%)} & 31.2--57.7\% & 214 \\
+\textbf{Sort} & nominal & \textbf{41/50 (82\%)} & 69.2--90.2\% & 337 \\
+ & perturbed & \textbf{42/50 (84\%)} & 71.5--91.7\% & 340 \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Success on 50 fixed layouts per task and condition. Bars show the success rate and lines the 95\% interval. ``Steps'' is the mean length of successful episodes at 20 control steps per second.}
+\label{fig:results}
+\end{figure}
+
+\paragraph{Success.} Figure~\ref{fig:results} gives the results. \emph{Lift} is close to saturated in both conditions. \emph{Sort} also shows no loss under the camera perturbation: 37 layouts succeed in both conditions, 4 only under nominal and 5 only under perturbed cameras. \emph{Stack}, in contrast, loses 21 layouts under perturbation and gains 3 (exact McNemar $p=0.0003$). The tolerances explain this difference. In \emph{Sort}, a cube can land several centimetres from the cell centre and still count, whereas \emph{Stack} must place it within 6\,mm. This is about the size of the wrist estimate's own error under perturbation, whose 90th percentile on development layouts was 7.3\,mm just before the gripper opened.
+
+\paragraph{Effect of the learned correction.} To measure what the learned correction contributes, we also ran the same controller with the correction set to zero. This comparison was made during development, on separate layouts with full randomization, and it uses the policies trained by imitation. For \emph{Stack}, only the correction during placement is removed. With the learned correction, \emph{Lift} improves from 65 to 72 successes in 72 episodes. The gain is much smaller for the other two tasks, with 7 instead of 6 successes in 24 episodes for \emph{Stack} and 62 instead of 61 in 72 for \emph{Sort}. The learned correction therefore helps most with the grasp in \emph{Lift}, while the planned motion and the visual checks already account for most successes in all three tasks.
+
+\section{Failure Analysis}
+\label{sec:failure}
+To find out why episodes fail, we use the joint states, commands and cube poses that the evaluation stores for every control step. With them, we assign each of the 56 failed episodes to the phase in which it went wrong (Figure~\ref{fig:failures}). Figure~\ref{fig:failcases} shows examples.
+
+\begin{figure}[t]
+\centering
+\includegraphics{figures/failures.pdf}
+\caption{The phase that decided each of the 56 failed test episodes.}
+\label{fig:failures}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\panel{bad_sort_1}{(a) \textbf{Sort}: start}\hfill\panel{bad_sort_2}{(b) step 90, red pinched askew}\hfill\panel{bad_sort_3}{(c) step 97, red slips out}\hfill\panel{bad_sort_4}{(d) end: red on the cell border}\\[4pt]
+\panel{bad_miss_front}{(e) \textbf{Stack}: missed grasp}\hfill\panel{bad_miss_wrist}{(f) same step, wrist view}\hfill\panel{bad_stack_wrist}{(g) \textbf{Stack}: 12.7\,mm off centre}\hfill\panel{bad_lift_wrist}{(h) \textbf{Lift}: cube lost on retry}
+\caption{Representative failures under nominal cameras. (a)--(d) Seed 267600005: the cube falls as transport begins and the arm completes an empty placement. (e), (f) Seed 264300044. (g) Seed 264300095. (h) Seed 261900062.}
+\label{fig:failcases}
+\end{figure}
+
+\paragraph{Sort: cubes slip when transport begins.} Of the 17 \emph{Sort} failures, 12 follow the same course (Figure~\ref{fig:failcases}, a--d). The cube is first grasped, lifted and accepted by the grasp check, but it then slips out within the first steps of transport. The recordings show why. During the lift, the jaw is commanded far tighter than the cube allows, and this position error produces the grip force. When transport starts, however, the controller interpolates from the \emph{measured} joint angles. The command therefore jumps close to the measured opening, and most of the grip force vanishes just as the arm accelerates sideways. A cube held square tolerates this, whereas a cube pinched askew does not. The jaw angle at the end of the lift separates the two cases: above 0.26\,rad, 11 of 13 cubes slipped, and below it, 1 of 182. The other five \emph{Sort} failures are grasps that could not be confirmed after a retry.
+
+\paragraph{Stack: alignment and release.} With nominal cameras, most failures occur at release: 6 of the 10 reach this phase but do not leave a valid stack. Of these six, three rest 6.3, 6.9 and 12.7\,mm off centre, two still touch the gripper and never settle, and one falls. With perturbed cameras, in contrast, the main cause is the alignment check, which accounts for 14 of 28 failures. In these episodes, the placement policy keeps correcting for 40 steps but never collects three release votes.
+
+\paragraph{Close cubes.} Both two-cube tasks also suffer when the cubes start close together, because the open jaw then pushes the neighbour. With nominal cameras and less than 20\,mm between the facing sides, 7 of 13 \emph{Stack} and 5 of 11 \emph{Sort} episodes succeed. For wider gaps, the counts rise to 33 of 37 and 36 of 39.
+
+\paragraph{Lift.} The single \emph{Lift} failure begins with a missed grasp. The retry then catches the cube at the edge of the cell and raises it 3\,cm, but loses it again (Figure~\ref{fig:failcases}, h).
+
+\section{Self-Defined Task: Tower}
+\label{sec:tower}
+\subsection{Why this task}
+In \emph{Tower}, the red cube starts on top of the green one. The right arm first grips the green cube with two fingers and lifts the stack. It then tosses the red cube off the green one and catches it there again (Figure~\ref{fig:success}, last row). The three benchmark tasks are quasi-static: a cube is either held or at rest, and the arm can pause at any time. \emph{Tower} goes beyond this and adds three difficulties.
+\begin{itemize}[leftmargin=1.4em, itemsep=1pt, topsep=2pt, parsep=0pt]
+  \item \emph{The manipulated object is never grasped.} The gripper may not touch the red cube, so all force on it passes through the contact with the green cube. This contact is a 3\,cm face of a cube that is itself held by friction.
+  \item \emph{The contact mode changes twice within a fraction of a second.} Red is first supported, then in free flight, and then supported again. The flight lasts about 130\,ms, which is less than three control steps, so there is little time to react.
+  \item \emph{Early errors return late.} The episode chains approach, side grasp, lift, a 20-step hold, toss, catch and a second hold, about 240 steps in total. As a result, a grasp that is slightly off centre can pass the lift and still fail when the arm accelerates.
+\end{itemize}
+
+\subsection{Method}
+The policy reads one overhead image and the initial joint angles. From these, it computes the complete joint trajectory and then executes it at 20\,Hz.
+
+\paragraph{Localization.} The red cube is first segmented by colour, and a cubic polynomial of its image position then gives the position of the stack. To cope with a displaced camera, the taped lines on the table are also tracked by optical flow against a reference image, and a linear correction is applied to the estimate. On 256 validation layouts with perturbed cameras, this correction reduces the median error from 19.4 to 1.5\,mm and the 95th percentile from 32.9 to 3.4\,mm.
+
+\paragraph{Reference motion.} The motion consists of nine joint-space segments, which were designed for one stack position. To transfer them to the estimated position, the motion is rotated about the shoulder, and inverse kinematics solves the radial reach.
+
+\paragraph{Imitation.} The first learned component imitates a scripted expert. With access to the true cube and contact states, this expert corrects the grasp, the launch and the point of interception. At run time, the policy takes the average joint residual of the eight nearest demonstrations, weighted by how close their stack positions are, and adds it to the reference.
+
+\paragraph{Action selection by return.} The second learned component chooses up to nine parameters that shape the motion, among them the grasp offsets, the squeeze and the toss amplitude. We treat this choice as a one-step decision whose return is the outcome of the whole episode, and we search for good values in three stages. First, 32 parameter vectors were each executed on 192 layouts. The return of each episode combines progress and success, and at run time the policy takes the vector with the highest kernel-smoothed return near the estimated position. Second, the cross-entropy method~\citep{deboer2005tutorial} refined the parameters in small regions close to the robot base, because the wrist approaches its joint limits there. Third, a finer search with binary success under perturbed cameras covered the quarter of the start cell nearest to the base. Table~\ref{tab:training} lists the settings of all three stages.
+
+\subsection{Results}
+To measure what the two learned components contribute, Table~\ref{tab:tower} compares three controllers on the same 50 test layouts per condition. They share localization, reference motion, inverse kinematics and timing, so they differ only in the learned parts.
+
+\begin{table}[t]
+\centering
+\caption{Tower on 50 test layouts per condition. The columns from Grip to Success count the episodes that reached each stage. The last column gives the paired difference in success rate to the row above, in percentage points (pp), with a 95\% bootstrap interval over layouts.}
+\label{tab:tower}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+\textbf{Cameras} & \textbf{Controller} & \textbf{Grip} & \textbf{Lift} & \textbf{Flight} & \textbf{Success} & \textbf{Difference (pp)} \\
+\midrule
+Nominal & Geometry only & 49 & 44 & 40 & 33 (66\%) & \\
+ & + imitation & 49 & 45 & 40 & 35 (70\%) & $+4$ $[-10, 18]$ \\
+ & + action selection (released) & 49 & 49 & 45 & \textbf{41 (82\%)} & $+12$ $[0, 26]$ \\
+\midrule
+Perturbed & Geometry only & 49 & 44 & 39 & 29 (58\%) & \\
+ & + imitation & 49 & 44 & 38 & 34 (68\%) & $+10$ $[-4, 24]$ \\
+ & + action selection (released) & 49 & 48 & 48 & \textbf{44 (88\%)} & $+20$ $[8, 32]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/tower.pdf}
+\caption{\emph{Left and centre:} episodes that reach each stage of \emph{Tower}. The vertical axis starts at 25. \emph{Right:} heights of the facing surfaces of the two cubes in one successful toss (seed 270900077). In the shaded interval red is clear of green.}
+\label{fig:tower}
+\end{figure}
+
+\paragraph{What learning contributed.} The released policy succeeds in 41 and 44 of 50 episodes (95\% Wilson intervals 69--90\% and 76--94\%). Of the two learned components, choosing the action parameters by return has the clearer effect: it adds 6 successes under nominal and 10 under perturbed cameras. Figure~\ref{fig:tower} shows where this gain arises. All three controllers grip the stack equally often, but the selected parameters also keep it intact through the lift and the launch. The imitation residual alone gains 2 and 5 episodes, which is within the statistical uncertainty.
+
+\paragraph{Efficiency.} Reading the image and planning the full trajectory takes a median of 7.3\,ms on a laptop processor. Every later step is a table lookup, so the policy runs on a CPU. The main cost therefore lies in simulation, with more than 8,000 episodes in the first and third search alone. When the policy runs, an episode takes 12.1\,s, and the cubes separate by a median of 13.3\,mm for 129\,ms.
+
+\subsection{Generalization}
+To obtain a more precise estimate than the 50 course seeds allow, we ran a larger test on 512 other seeds. The success rate is lower there, with 375 (73.2\%) successes under nominal and 378 (73.8\%) under perturbed cameras. Since the two rates are almost equal, displaced cameras cost nothing measurable. The position of the stack, however, does matter. When all stacks are drawn from the quarter of the cell nearest to the base, success under perturbed cameras is 190 of 512 (37.1\%), even though the third search stage had already raised it from 149.
+
+\subsection{Failures}
+Of the 15 failed test episodes, 12 pass the lift, and most of these fail within the few steps of the toss and the catch (Figure~\ref{fig:towerfail}). With nominal cameras, four episodes lose the grip on the green cube during the upward stroke, when the stack rotates between the fingers (a). In two others, red lands but then loses contact again. In the remaining three, red drifts and lands against the gripper (b), the stack tips after the catch (d), or the gripper closes too high and never holds the green cube (c). With perturbed cameras, there are four lost catches and two broken stacks. A likely common cause is the way the green cube sits in the fingers at launch, which the open-loop policy does not measure.
+
+\begin{figure}[t]
+\centering
+\panel{bad_tower_1}{(a) grip lost during the toss}\hfill\panel{bad_tower_2}{(b) red lands against the gripper}\hfill\panel{bad_tower_3}{(c) closed above the green cube}\hfill\panel{bad_tower_4}{(d) stack tips after the catch}
+\caption{Failures of \emph{Tower} under nominal cameras, seeds 270900059, 270900134, 270900119 and 270900116.}
+\label{fig:towerfail}
+\end{figure}
+
+\section{Real-Robot Deployment}
+\label{sec:real}
+The benchmark policies run on the course console through an adapter that uses the released networks without retraining them. The adapter converts units, selects the task from the prompt and matches the control rate.
+
+Four parts of the controller are also adapted to the real robot. First, joint zeros and scales are taken from the calibration files of the arms. Second, the closing commands of the jaws are lowered further to hold the cube more firmly. Third, \emph{Stack} grasps with the \emph{Lift} policy and then places the cube by a planned motion on the estimated position of green. This motion replaces the learned placement and always ends by opening the gripper. Fourth, \emph{Sort} runs without the visual grasp check and the retry, because the check raised false alarms on real wrist images.
+
+The success of the adapted policies on the real robot is measured by the course staff in a separate evaluation.
+
+\section{Discussion}
+\paragraph{Limitations.} The first limitation concerns the test conditions. The test layouts keep every cube at $0^\circ$ yaw and the perturbed condition changes only the cameras, so robustness to cube rotation and to different physics remains to be tested. Moreover, with 50 layouts per condition, the 95\% intervals for \emph{Stack} and \emph{Sort} are 20 to 27 points wide, so only large differences can be detected. The second limitation concerns the method. The stage sequence is written by hand for cubes of known size and colour, and a new object or task therefore needs a new sequence. Finally, \emph{Tower} runs open loop and has been tested in simulation with one kind of cube. On the real arm, the servo response during the two-step toss may differ.
+
+\needspace{5\baselineskip}
+\paragraph{Lessons learned.}
+\begin{itemize}[leftmargin=1.4em, itemsep=1pt, topsep=2pt, parsep=0pt]
+  \item \emph{Look at the transitions between modules.} In \emph{Sort}, crooked grasps survived the whole lift but were then lost at the point where one phase hands its command to the next.
+  \item \emph{Store full trajectories.} The final states suggested that cubes were being placed carelessly near a border. The step-by-step record, however, showed that they had been dropped much earlier.
+  \item \emph{Leave margin where the simulator is silent.} The changes for the real robot concerned joint zeros, grip force and checks that trusted clean images. None of these differences appeared in training: joint zeros and jaw compliance were never randomized, and the visual checks were trained on rendered images only.
+\end{itemize}
+
+\section{Conclusion}
+Separating perception, staged motion and learned contact control gives policies that pass the 50\% course threshold on all three simulated benchmark tasks. The self-defined \emph{Tower} task is solved on most layouts with a planned toss whose parameters are chosen by the return of whole episodes. The same separation also made the errors traceable. In \emph{Sort}, the largest remaining losses are linked to a grip that relaxes at the start of transport, and in \emph{Stack}, to a placement tolerance that is as small as the perturbed vision error.
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+}
+
+\appendix
+\section{Reproduction}
+\label{app:repro}
+The repository at \url{https://github.com/ymjer/Embodied-Project} contains the source, configurations, checkpoints, the 400 evaluation trajectories and the scripts that draw the charts. It requires Python 3.11, Git LFS, \texttt{uv} and a graphics driver with Vulkan support. The commands run from the repository root.
+
+\begin{footnotesize}
+\begin{verbatim}
+git lfs pull
+uv sync --frozen --python 3.11 --all-extras
+# "python" below is the interpreter of this environment (uv run --no-sync python)
+
+# verify checksums of the released files
+python -m embodied_project.deployment verify
+# one episode, then all 50 test episodes of a task
+python -m embodied_project.deployment evaluate --task stack --condition normal \
+    --seed 264300002
+python -m embodied_project.deployment evaluate --task sort --condition strong
+python -m embodied_project.deployment evaluate --task tower --condition normal
+# Tower with the geometry and imitation controllers on the same layouts
+python -m embodied_project.evaluation.tower_ablation --workers 3
+# Tower on 512 other layouts per condition
+python -m embodied_project.evaluation.tower_policy outputs/tower/recheck.json \
+    --workers 3 --start 7000000 --layouts 512
+# reports and trajectory replay in the browser
+python -m embodied_project.workbench --open
+# charts and the jaw-angle counts of this report
+python docs/final_report/make_figures.py
+python docs/final_report/grip_analysis.py
+\end{verbatim}
+\end{footnotesize}
+
+\noindent Retraining from the stored data:
+\begin{footnotesize}
+\begin{verbatim}
+python -m embodied_project.training.vision --output outputs/rebuild/vision \
+    --device cuda --front-device cpu
+python -m embodied_project.training.imitation \
+    --config outputs/rebuild/vision/imitation.yaml --output outputs/rebuild/bc \
+    --device cuda --collector-device cuda
+python -m embodied_project.training.reinforcement \
+    --bc outputs/rebuild/bc/sort/contact/bc.pt --output outputs/rebuild/sort-rl \
+    --device cuda --collector-device cuda
+\end{verbatim}
+\end{footnotesize}
+
+\noindent \emph{Tower} is rebuilt with the commands at the end of \texttt{docs/tower-policy.md}. The course console loads the policies from \texttt{dummy\_eval.py}. The first command below checks them without hardware, on the recorded camera images of the course dataset, and the second one opens the console with the robot:
+\begin{footnotesize}
+\begin{verbatim}
+python course/robot_console/scripts/robot_console.py \
+    course/robot_console/dummy_eval.py --headless --simulate \
+    --recordings datasets/eai --task lift --operation check
+python course/robot_console/scripts/robot_console.py \
+    course/robot_console/dummy_eval.py
+\end{verbatim}
+\end{footnotesize}
+
+\noindent With a calibration file, a policy can also be called directly from Python:
+\begin{footnotesize}
+\begin{verbatim}
+from embodied_project.deployment import get_policy
+policy = get_policy("sort", calibration="my-sort-calibration.json", device="cpu")
+policy.reset()
+joint_targets = policy.get_action(observation)
+\end{verbatim}
+\end{footnotesize}
+
+\noindent \texttt{models/release.json} lists the checkpoint, checksum, configuration and test seeds of each task. Results were produced with PyTorch 2.9.1 and SAPIEN 3.0.1; the released weights were trained with PyTorch 2.7.
+
+\needspace{14\baselineskip}
+\section{Training Details}
+\label{app:training}
+\begin{center}
+\captionof{table}{Additional settings of the released policies.}
+\label{tab:training}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.68\textwidth}@{}}
+\toprule
+\textbf{Component} & \textbf{Setting} \\
+\midrule
+Scene & World frame in metres with its origin on the table surface and $z$ up; arm bases at $(0,\mp0.18,0)$ (right / left); cells at $x\in[0.144,0.308]$ and $y\in[-0.262,-0.096]$ (right), $[-0.078,0.078]$ (centre), $[0.096,0.262]$ (left); physics at 240\,Hz, control at 20\,Hz \\
+Overhead network & 68,795 parameters, input $96\times128$; 21,428 training frames from 1,356 layouts, 7,123 validation frames from 150 other layouts \\
+Inverse kinematics & Finite-difference Jacobian, truncated least-squares step of at most 0.2\,rad per iteration, search over approach inclinations \\
+Contact network & 48 input features, 128-unit fusion layer, 256-unit GRU, 306,060 parameters; images refreshed every second control step; history restarts when the phase or the arm changes \\
+Stack placement network & 106,632 parameters \\
+Real demonstrations & 50 / 100 / 100 trajectories; 8,934 / 24,883 / 33,526 frames at 30 frames per second \\
+Contact policy, imitation & 12 epochs on real data, with phases segmented from the gripper command and the nominal target left empty, then 24 epochs on 120 / 192 / 240 simulated layouts; learning rate $3\times10^{-4}$, batch size 256; 36 / 48 / 60 validation layouts (Lift / Stack / Sort) \\
+Stack placement policy & 192 / 48 layouts attempted, of which 80 / 16 gave complete successful demonstrations (685 / 141 steps); 40 epochs, learning rate $3\times10^{-4}$, batch size 128 \\
+Training randomization & A third of the layouts nominal, a third medium, a third full; at full strength yaw $\pm180^\circ$, mass $\pm20\%$, friction $\pm25\%$; Gaussian noise of 0.003\,rad on the joint targets \\
+Sort reinforcement learning & 24 batches of 6 layouts with 4 episodes each; nominal, medium and full randomization in the ratio 1:1:4; Adam, learning rate $5\times10^{-5}$, KL limit 0.02 per update \\
+Perturbed test cameras & Independently per active camera: translation $\pm6$\,mm and rotation $\pm4^\circ$ per axis, first radial distortion coefficient $\pm0.06$, exposure $\pm0.35$\,EV, colour gains $\pm0.15$, blur up to 0.65 pixels \\
+Tower imitation & 120 successful training demonstrations in 316 attempts, 30 validation demonstrations in 122; Gaussian kernel of 12\,mm \\
+Tower action selection & Return $0.04\,\mathrm{grip}+0.08\,\mathrm{height}+0.14\,\mathrm{lift}+0.14\,\mathrm{flight}+0.6\,\mathrm{success}$; 32 vectors on 192 layouts, kernel width 16\,mm; cross-entropy search in nine regions with 14 candidates, 4 layouts and 6 generations; near-base search over cells of about $4\times4$\,mm with 51 candidates on 24 layouts, then the best 6 and the previous policy on 128 layouts \\
+Tower camera correction & Linear least squares on 1,280 perturbed layouts, 256 for validation \\
+Arm model & Joint stiffness (45, 45, 35, 25, 18, 12), damping (4.5, 4.5, 3.5, 2.5, 1.8, 1.2), torque limits (10, 10, 10, 8, 6, 5)\,N\,m \\
+Cameras & Wrist: $50^\circ$ vertical field of view; overhead: $640\times480$, $f_x=570.217$, $f_y=570.180$, $c_x=327.460$, $c_y=260.836$; distortion $(-0.7354, 0.9493, 0.0002, -0.0020, -0.8642)$ \\
+Real-robot adapter & The console calls the policy at 30\,Hz and the controller runs at 20\,Hz, so every second call returns two targets, the first of them interpolated; closing commands of the jaw below 0.45\,rad are lowered by up to 0.22\,rad (right) and 0.30\,rad (left); \emph{Stack} places on the median of the first three position estimates of green; \emph{Sort} runs without the early start of the left arm \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
